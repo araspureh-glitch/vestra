@@ -706,11 +706,11 @@ function ItemCard({
         aria-label={`${item.favorite ? 'Unfavorite' : 'Favorite'} ${item.name}`}
         aria-pressed={item.favorite}
         onClick={onFavorite}
-        className={`${iconButton} absolute right-3 top-3 h-8 w-8 ${
-          item.favorite ? 'text-[#c70828]' : ''
+        className={`absolute right-3 top-3 grid h-8 w-8 place-items-center bg-transparent transition-transform active:scale-90 drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] ${
+          item.favorite ? 'text-[#c70828]' : 'text-ink/80 hover:text-ink'
         }`}
       >
-        <Icon name="heart" size={15} filled={item.favorite} />
+        <Icon name="heart" size={18} filled={item.favorite} />
       </button>
     </article>
   );
@@ -1186,8 +1186,8 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  className={`${iconButton} h-8 w-8 ${
-                    outfit.favorite ? 'text-[#c70828]' : ''
+                  className={`grid h-8 w-8 place-items-center bg-transparent transition-transform active:scale-90 drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] ${
+                    outfit.favorite ? 'text-[#c70828]' : 'text-ink/80 hover:text-ink'
                   }`}
                   aria-label={`${outfit.favorite ? 'Unfavorite' : 'Favorite'} ${outfit.name}`}
                   aria-pressed={outfit.favorite}
@@ -1199,7 +1199,7 @@ export default function App() {
                     )
                   }
                 >
-                  <Icon name="heart" filled={outfit.favorite} size={15} />
+                  <Icon name="heart" filled={outfit.favorite} size={18} />
                 </button>
               </div>
             </article>
