@@ -288,17 +288,22 @@ const edits = [
   },
 ];
 
+const defaultMagazinePhotos: [string, string, string] = [
+  `${media}my-looks/look-cableknit.jpg`,
+  `${media}my-looks/look-heritage.jpg`,
+  `${media}my-looks/look-forest.jpg`,
+];
+
 const defaultProfile = {
   name: 'Humanshu',
   avatar: `${media}my-looks/my-avatar.jpg`,
   style: 'Knit layering, warm linen heritage & sharp evening monochrome',
   colors: 'Ivory, Sand, Matte Black, Burgundy, Sky Blue',
   preferred: 'Tops, Bottoms, Shoes, Accessories',
+  magazinePhotos: defaultMagazinePhotos,
 };
 
-type ProfileData = typeof defaultProfile & {
-  magazinePhotos?: [string, string, string];
-};
+type ProfileData = typeof defaultProfile;
 
 type AppStage = 'splash' | 'upload' | 'magazine' | 'app';
 
@@ -889,12 +894,13 @@ function EditItemForm({ item, save }: { item: Item; save: (value: Item) => void 
 export default function App() {
   const [stage, setStage] = useState<AppStage>(() => {
     try {
-      return sessionStorage.getItem('vestra-entered') === '1' ? 'app' : 'splash';
+      return sessionStorage.getItem('vestra-entered') === '1' ? 'app' : 'magazine';
     } catch {
-      return 'splash';
+      return 'magazine';
     }
   });
-  const [onboardingDraft, setOnboardingDraft] = useState<OnboardingPhotos>([null, null, null]);
+  const [onboardingDraft, setOnboardingDraft] =
+    useState<OnboardingPhotos>(defaultMagazinePhotos);
   const [uploadFromProfile, setUploadFromProfile] = useState(false);
   const [page, setPage] = useState<Page>('Home');
   const [notice, setNotice] = useState('');
@@ -924,6 +930,13 @@ export default function App() {
     defaultProfile,
     storageError
   );
+
+  // Ensure existing stored profiles receive the 3 default personal onboarding photos if not yet set
+  useEffect(() => {
+    if (!profile.magazinePhotos || profile.magazinePhotos.length !== 3) {
+      setProfile((prev) => ({ ...prev, magazinePhotos: defaultMagazinePhotos }));
+    }
+  }, [profile.magazinePhotos, setProfile]);
   const [draft, setDraft] = useLocal<(string | null)[]>(
     'vestra-draft-v7',
     edits[2].items,
@@ -1283,14 +1296,22 @@ export default function App() {
               />
             </div>
           </div>
-        ) : stage === 'magazine' &&
-          onboardingDraft[0] &&
-          onboardingDraft[1] &&
-          onboardingDraft[2] ? (
+        ) : stage === 'magazine' ? (
           <PersonalisedMagazineReveal
-            photos={[onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]}
+            photos={
+              profile.magazinePhotos && profile.magazinePhotos.length === 3
+                ? profile.magazinePhotos
+                : defaultMagazinePhotos
+            }
             onEnterVestra={enterVestraFromMagazine}
-            onEditPhotos={() => setStage('upload')}
+            onEditPhotos={() => {
+              const current =
+                profile.magazinePhotos && profile.magazinePhotos.length === 3
+                  ? profile.magazinePhotos
+                  : defaultMagazinePhotos;
+              setOnboardingDraft([...current]);
+              setStage('upload');
+            }}
             statusBar={<StatusBar lightText />}
           />
         ) : (
@@ -2450,7 +2471,10 @@ export default function App() {
                       className={`${light} text-xs`}
                       onClick={() => {
                         setDialog(null);
-                        setStage('splash');
+                        setOnboardingDraft([
+                          ...(profile.magazinePhotos ?? defaultMagazinePhotos),
+                        ]);
+                        setStage('magazine');
                         try {
                           sessionStorage.removeItem('vestra-entered');
                         } catch {
@@ -2458,7 +2482,7 @@ export default function App() {
                         }
                       }}
                     >
-                      View Welcome Screen
+                      View Onboarding Screen
                     </button>
                   </div>
                 </form>

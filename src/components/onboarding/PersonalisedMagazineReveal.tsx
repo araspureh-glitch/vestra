@@ -109,7 +109,7 @@ export function PersonalisedMagazineReveal({
           <SmartImage
             src={photoSrc}
             alt={`Personal portrait 0${idx + 1}`}
-            className="h-full w-full object-cover object-[center_20%]"
+            className="h-full w-full object-cover object-[center_18%]"
           />
         </div>
       ))}
@@ -133,7 +133,7 @@ export function PersonalisedMagazineReveal({
           <button
             type="button"
             onClick={onEditPhotos}
-            className="inline-flex items-center gap-1 rounded-full bg-black/25 px-3 py-1.5 text-[11px] font-medium text-white/85 backdrop-blur-md transition-colors hover:bg-black/45 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-medium text-white/70 transition-colors hover:bg-black/25 hover:text-white"
           >
             <svg
               aria-hidden="true"
