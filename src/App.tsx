@@ -287,6 +287,19 @@ function UserAvatar({
   );
 }
 
+function resolveEditImage(src: string): string {
+  if (
+    src.startsWith('idb://') ||
+    src.startsWith('data:') ||
+    src.startsWith('http://') ||
+    src.startsWith('https://') ||
+    src.startsWith('/')
+  ) {
+    return src;
+  }
+  return `${media}${src}`;
+}
+
 function StatusBar({ lightText = false }: { lightText?: boolean }) {
   return (
     <div
@@ -412,8 +425,8 @@ function LookDetail({
         </div>
 
         <SmartImage
-          src={`${media}${edit.image}`}
-          alt={`Model wearing the ${edit.name} edit`}
+          src={resolveEditImage(edit.image)}
+          alt={`Look from the ${edit.name} edit`}
           className={
             edit.fullBleed
               ? 'h-full w-full object-cover object-[center_22%]'
@@ -432,7 +445,7 @@ function LookDetail({
       <div className="glass-sheet relative -mt-6 flex flex-1 flex-col rounded-t-[36px] px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         <div className="glass-surface flex items-center gap-3 rounded-[30px] p-2">
           <SmartImage
-            src={heroItem?.image ?? `${media}${edit.image}`}
+            src={heroItem?.image ?? resolveEditImage(edit.image)}
             alt={heroItem?.name ?? edit.name}
             className="h-[100px] w-[35%] shrink-0 rounded-[24px] bg-stone object-cover"
           />
@@ -833,7 +846,52 @@ export default function App() {
   );
 
   const favoriteOutfits = outfits.filter((outfit) => outfit.favorite);
-  const active = edits[activeEdit];
+
+  // Dynamically showcase every user's 3 onboarding photos on the Home fanned deck
+  const hasPersonalEdits = Boolean(
+    profile.magazinePhotos &&
+      profile.magazinePhotos[0] &&
+      profile.magazinePhotos[1] &&
+      profile.magazinePhotos[2]
+  );
+
+  const homeEdits = hasPersonalEdits
+    ? [
+        {
+          ...edits[0],
+          name: 'Artistic Expression',
+          label: 'Signature edit',
+          image: profile.magazinePhotos![2],
+          filter: 'Artistic',
+          description:
+            'Har din ek naya rang, har rang ki apni baat; Some days are outfits, some become art.',
+        },
+        {
+          ...edits[1],
+          name: 'Individuality',
+          label: 'Personal edit',
+          image: profile.magazinePhotos![1],
+          filter: 'Individual',
+          description:
+            "Na trend ki talaash, na bheed ka khayaal; I dress like myself, and that's the whole style.",
+        },
+        {
+          ...edits[2],
+          name: 'Quiet Confidence',
+          label: 'Outfit of the day',
+          image: profile.magazinePhotos![0],
+          filter: 'Confidence',
+          description:
+            'Jo dikhta hai, woh sirf libaas hai; Jo rehta hai, woh mera अंदाज़ hai.',
+        },
+      ]
+    : edits;
+
+  const homeFilters = hasPersonalEdits
+    ? ['All', 'Confidence', 'Individual', 'Artistic']
+    : ['All', 'Outerwear', 'Shirts', 'Tailored'];
+
+  const active = homeEdits[activeEdit] ?? homeEdits[2];
   const heroItem = items.find(
     (item) => item.id === (active.items[0] ?? active.items[4])
   );
@@ -889,6 +947,8 @@ export default function App() {
       onboardingCompleted: true,
     }));
     setUploadFromProfile(false);
+    setEditFilter('All');
+    setActiveEdit(2);
     setPage('Home');
     setShowLook(false);
     setStage('app');
@@ -1291,7 +1351,7 @@ export default function App() {
 
                           {/* Frosted Glass Filter Pills (generous vertical padding so active pill shadow never clips) */}
                           <div className="-mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4 py-3 no-scrollbar">
-                            {['All', 'Outerwear', 'Shirts', 'Tailored'].map((filter) => (
+                            {homeFilters.map((filter) => (
                               <button
                                 key={filter}
                                 type="button"
@@ -1303,11 +1363,11 @@ export default function App() {
                                 }`}
                                 onClick={() => {
                                   setEditFilter(filter);
-                                  setActiveEdit(
+                                  const nextIdx =
                                     filter === 'All'
                                       ? 2
-                                      : edits.findIndex((e) => e.filter === filter)
-                                  );
+                                      : homeEdits.findIndex((e) => e.filter === filter);
+                                  setActiveEdit(nextIdx >= 0 ? nextIdx : 2);
                                 }}
                               >
                                 {filter}
@@ -1317,14 +1377,14 @@ export default function App() {
 
                           {/* Signature 3-Card Fanned Editorial Deck — compact height (~25% shorter) */}
                           <div className="relative isolate mx-auto mt-2.5 aspect-[1.42] w-full max-w-[360px]">
-                            {edits.map((edit, index) => {
+                            {homeEdits.map((edit, index) => {
                               const position =
                                 index === activeEdit
                                   ? 2
                                   : ((index + 3 - activeEdit) % 3) - 1;
                               return (
                                 <button
-                                  key={edit.name}
+                                  key={`${edit.name}-${index}`}
                                   type="button"
                                   aria-label={
                                     position === 2
@@ -1349,7 +1409,7 @@ export default function App() {
                                   }`}
                                 >
                                   <SmartImage
-                                    src={`${media}${edit.image}`}
+                                    src={resolveEditImage(edit.image)}
                                     alt=""
                                     className={
                                       edit.fullBleed
