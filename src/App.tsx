@@ -1904,7 +1904,7 @@ export default function App() {
             {/* Compact 4-Circle Icon-Only Floating Pill Navigation Bar */}
             <nav
               aria-label="Main navigation"
-              className="fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 mx-auto flex w-max items-center justify-center gap-1.5 rounded-full border border-white/95 bg-white/90 p-1.5 shadow-[0_14px_34px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-4"
+              className="fixed inset-x-0 bottom-[max(6px,calc(env(safe-area-inset-bottom)*0.4))] z-30 mx-auto flex w-max items-center justify-center gap-1.5 rounded-full border border-white/95 bg-white/90 p-1.5 shadow-[0_14px_34px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-2.5"
             >
               {pages.map((entry, index) => {
                 const isActive = page === entry && !showLook;
