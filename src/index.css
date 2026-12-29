@@ -197,3 +197,32 @@
 .animate-type-in {
   animation: typographyRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes splashLogoSweep {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translateY(10px) scale(0.94);
+    filter: blur(2.5px);
+  }
+  32% {
+    opacity: 1;
+    filter: blur(0.6px);
+  }
+  72% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0);
+    transform: translateY(0) scale(1.015);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0);
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.animate-splash-logo {
+  animation: splashLogoSweep 1.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}

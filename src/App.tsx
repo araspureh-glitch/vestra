@@ -438,60 +438,45 @@ function StatusBar({ lightText = false }: { lightText?: boolean }) {
 }
 
 /**
- * Screen 0 — Editorial Liquid-Glass Welcome Splash
+ * Screen 0 — Minimal Animated वestra Brand Splash Screen
  */
 function WelcomeScreen({ onStart }: { onStart: () => void }) {
+  const [exiting, setExiting] = useState(false);
+  const triggered = useRef(false);
+
+  const finish = () => {
+    if (triggered.current) return;
+    triggered.current = true;
+    setExiting(true);
+    window.setTimeout(() => {
+      onStart();
+    }, 420);
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      finish();
+    }, 2350);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <section
       aria-label="Welcome to VESTRA"
-      className="relative flex h-full min-h-dvh w-full flex-col overflow-hidden bg-[#1e1e1e] text-white sm:min-h-0"
+      onClick={finish}
+      className={`relative flex h-full min-h-dvh w-full cursor-pointer flex-col overflow-hidden bg-[#F6F3F2] text-ink transition-opacity duration-500 ease-out sm:min-h-0 ${
+        exiting ? 'opacity-0' : 'opacity-100'
+      }`}
     >
-      {/* Full-bleed golden-hour personal portrait backdrop */}
-      <SmartImage
-        alt="Personal editorial portrait in ivory cable-knit sweater and light blue oxford shirt"
-        src={`${media}my-looks/look-cableknit.jpg`}
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_20%]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/70"
-      />
+      <StatusBar />
 
-      <StatusBar lightText />
-
-      {/* Frosted pill tag */}
-      <div className="relative z-10 mx-auto mt-[max(1.25rem,env(safe-area-inset-top))] sm:mt-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3.5 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-white backdrop-blur-xl sm:text-[11px]">
-          Your Wardrobe · Your Identity
-        </span>
-      </div>
-
-      {/* Editorial VESTRA Wordmark */}
-      <div
-        className="pointer-events-none relative z-10 mt-5 text-center text-[clamp(3.15rem,16vw,4.75rem)] font-bold leading-[0.88] tracking-[0.12em] text-white/90 drop-shadow-[0_6px_24px_rgba(0,0,0,0.35)] select-none"
-        aria-hidden="true"
-      >
-        VESTRA
-      </div>
-
-      {/* Bottom Liquid-Glass Card & Get Started CTA */}
-      <div className="relative z-10 mt-auto px-4 pb-[max(1.75rem,calc(env(safe-area-inset-bottom)+1rem))] sm:px-5">
-        <div className="rounded-[30px] border border-white/30 bg-white/15 p-5 backdrop-blur-2xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.45)]">
-          <p className="mb-5 text-[clamp(1.45rem,6.5vw,1.75rem)] font-bold leading-[1.12] tracking-[-0.045em] text-white">
-            Upgrade your <em className="font-normal italic text-white/90">style game</em> with
-            VESTRA.
-          </p>
-          <button
-            type="button"
-            onClick={onStart}
-            className="relative grid min-h-14 w-full place-items-center rounded-full border border-white/40 bg-black/60 px-12 text-sm font-semibold text-white backdrop-blur-xl transition-all hover:bg-black/75 active:scale-[0.99]"
-          >
-            <span className="absolute left-1.5 grid h-11 w-11 place-items-center rounded-full border border-white/25 bg-white/15 backdrop-blur-md">
-              <Icon name="arrow" size={18} />
-            </span>
-            Get Started
-          </button>
-        </div>
+      <div className="flex flex-1 items-center justify-center px-8 pb-8">
+        <img
+          src={`${media}vestra-logo.png`}
+          alt="वestra"
+          className="animate-splash-logo h-auto w-[clamp(158px,46vw,186px)] select-none object-contain"
+        />
       </div>
     </section>
   );
