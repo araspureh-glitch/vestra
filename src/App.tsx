@@ -1455,7 +1455,7 @@ export default function App() {
                         {/* Dedicated Shoe Rotation Showcase right at top of Home */}
                         <section className="mt-3 border-t border-ink/8 pt-6">
                           <SectionHeading
-                            eyebrow="01 / Footwear"
+                            eyebrow="Footwear"
                             title="My Shoes"
                             action={
                               <button
@@ -1481,7 +1481,7 @@ export default function App() {
                         {/* Recently Added Wardrobe */}
                         <section className="mt-8 border-t border-ink/8 pt-6">
                           <SectionHeading
-                            eyebrow="02 / The Wardrobe"
+                            eyebrow="The Wardrobe"
                             title="Recently Added"
                             action={
                               <button
@@ -1509,14 +1509,14 @@ export default function App() {
                         <div className="mt-8 grid gap-7 border-t border-ink/8 pt-7">
                           <section>
                             <SectionHeading
-                              eyebrow="02 / The Lookbook"
+                              eyebrow="The Lookbook"
                               title="Favourite Outfits"
                             />
                             {renderOutfits(favoriteOutfits)}
                           </section>
 
                           <section className="glass-surface rounded-[28px] p-5">
-                            <SectionHeading eyebrow="03 / The Identity" title="Your Style" />
+                            <SectionHeading eyebrow="The Identity" title="Your Style" />
                             <p className="text-sm text-muted">{profile.style}</p>
                             <p className="mt-2.5 text-sm font-semibold text-ink">
                               {profile.colors}
@@ -1537,7 +1537,7 @@ export default function App() {
                     {page === 'My Closet' && (
                       <div className="pt-5">
                         <SectionHeading
-                          eyebrow="01 / The Wardrobe"
+                          eyebrow="The Wardrobe"
                           title="My Closet"
                           action={
                             <button
@@ -1680,7 +1680,7 @@ export default function App() {
                     {page === 'Style Studio' && (
                       <div className="pt-5">
                         <SectionHeading
-                          eyebrow="02 / The Fitting Room"
+                          eyebrow="The Fitting Room"
                           title="Style Studio"
                         />
 
@@ -1816,7 +1816,7 @@ export default function App() {
                     {page === 'Profile' && (
                       <div className="pt-5">
                         <SectionHeading
-                          eyebrow="03 / The Identity"
+                          eyebrow="The Identity"
                           title="Style Profile"
                           action={
                             <button
