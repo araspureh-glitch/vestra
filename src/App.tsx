@@ -6,6 +6,10 @@ import {
   type OnboardingPhotos,
 } from './components/onboarding/OnboardingUploadScreen';
 import { PersonalisedMagazineReveal } from './components/onboarding/PersonalisedMagazineReveal';
+import {
+  OnboardingAboutYouScreen,
+  type AboutYouPreferences,
+} from './components/onboarding/OnboardingAboutYouScreen';
 import { processImageFile, saveUploadedImage } from './utils/imageStorage';
 
 const media = `${import.meta.env.BASE_URL}wardrobe/`;
@@ -298,9 +302,13 @@ const defaultProfile = {
 
 type ProfileData = typeof defaultProfile & {
   magazinePhotos?: [string, string, string];
+  stylePreferences?: string[];
+  favoriteColors?: string[];
+  stylingGoals?: string[];
+  onboardingCompleted?: boolean;
 };
 
-type AppStage = 'splash' | 'upload' | 'magazine' | 'app';
+type AppStage = 'splash' | 'upload' | 'magazine' | 'about' | 'app';
 
 const icons = {
   home: 'M4 10.5 12 4l8 6.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8.5Z M9.5 16.5c.8.8 1.6 1 2.5 1s1.7-.2 2.5-1',
@@ -1013,6 +1021,30 @@ export default function App() {
     if (finalPhotos) {
       setProfile((prev) => ({ ...prev, magazinePhotos: finalPhotos }));
     }
+    if (uploadFromProfile) {
+      setUploadFromProfile(false);
+      setStage('app');
+      return;
+    }
+    setStage('about');
+  }
+
+  function completeAboutYou(prefs: AboutYouPreferences) {
+    const finalPhotos: [string, string, string] | undefined =
+      onboardingDraft[0] && onboardingDraft[1] && onboardingDraft[2]
+        ? [onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]
+        : profile.magazinePhotos;
+    setProfile((prev) => ({
+      ...prev,
+      ...(finalPhotos ? { magazinePhotos: finalPhotos } : {}),
+      name: prefs.name,
+      style: prefs.styles.length ? prefs.styles.join(', ') : '',
+      colors: prefs.colors.length ? prefs.colors.join(', ') : '',
+      stylePreferences: prefs.styles,
+      favoriteColors: prefs.colors,
+      stylingGoals: prefs.goals,
+      onboardingCompleted: true,
+    }));
     setUploadFromProfile(false);
     setPage('Home');
     setShowLook(false);
@@ -1038,6 +1070,18 @@ export default function App() {
     setUploadFromProfile(true);
     setStage('upload');
   }
+
+  function openAboutYouFromProfile() {
+    setUploadFromProfile(true);
+    setStage('about');
+  }
+
+  // Structured onboarding preferences exposed to Style Studio for personalised styling & future recommendations
+  const styleStudioPreferences = {
+    styles: profile.stylePreferences ?? [],
+    colors: profile.favoriteColors ?? [],
+    goals: profile.stylingGoals ?? [],
+  };
 
   function go(next: Page) {
     setPage(next);
@@ -1289,6 +1333,37 @@ export default function App() {
               onEnterVestra={enterVestraFromMagazine}
               onEditPhotos={() => setStage('upload')}
             />
+          </div>
+        ) : stage === 'about' ? (
+          <div className="flex min-h-dvh w-full flex-col bg-[#F5F5F6] sm:h-full sm:min-h-0">
+            <StatusBar />
+            <div className="flex-1 sm:min-h-0">
+              <OnboardingAboutYouScreen
+                photos={
+                  onboardingDraft[0] && onboardingDraft[1] && onboardingDraft[2]
+                    ? [onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]
+                    : profile.magazinePhotos
+                }
+                initialPreferences={
+                  profile.onboardingCompleted
+                    ? {
+                        name: profile.name,
+                        styles: profile.stylePreferences ?? [],
+                        colors: profile.favoriteColors ?? [],
+                        goals: profile.stylingGoals ?? [],
+                      }
+                    : undefined
+                }
+                onComplete={completeAboutYou}
+                onBack={
+                  uploadFromProfile
+                    ? () => setStage('app')
+                    : onboardingDraft[0] && onboardingDraft[1] && onboardingDraft[2]
+                    ? () => setStage('magazine')
+                    : undefined
+                }
+              />
+            </div>
           </div>
         ) : (
           <>
@@ -1780,6 +1855,25 @@ export default function App() {
                               swap
                             </p>
 
+                            {(styleStudioPreferences.styles.length > 0 ||
+                              styleStudioPreferences.colors.length > 0 ||
+                              styleStudioPreferences.goals.length > 0) && (
+                              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                {[
+                                  ...styleStudioPreferences.styles.slice(0, 2),
+                                  ...styleStudioPreferences.colors.slice(0, 1),
+                                  ...styleStudioPreferences.goals.slice(0, 1),
+                                ].map((pref) => (
+                                  <span
+                                    key={pref}
+                                    className="rounded-full border border-ink/10 bg-white/75 px-2.5 py-0.5 text-[10.5px] font-medium text-ink"
+                                  >
+                                    {pref}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
                             {selectedDraft.some(Boolean) ? (
                               <div className="mx-auto mt-3.5 grid auto-rows-[clamp(74px,21vw,94px)] grid-cols-3 gap-2">
                                 {[0, 1, 2, 3, 4].map((index) => {
@@ -1932,7 +2026,32 @@ export default function App() {
                                 {profile.preferred || 'Not set'}
                               </dd>
                             </div>
+                            {profile.stylingGoals && profile.stylingGoals.length > 0 && (
+                              <div className="col-span-2 border-t border-ink/8 pt-3">
+                                <dt className="text-xs font-semibold text-ink">
+                                  Styling Goals
+                                </dt>
+                                <dd className="mt-1.5 flex flex-wrap gap-1.5">
+                                  {profile.stylingGoals.map((goal) => (
+                                    <span
+                                      key={goal}
+                                      className="rounded-full border border-ink/10 bg-white/80 px-2.5 py-0.5 text-[11px] font-medium text-ink"
+                                    >
+                                      {goal}
+                                    </span>
+                                  ))}
+                                </dd>
+                              </div>
+                            )}
                           </dl>
+
+                          <button
+                            type="button"
+                            onClick={openAboutYouFromProfile}
+                            className={`${light} min-h-10 w-full text-xs`}
+                          >
+                            Edit Style Preferences <Icon name="diagonal" size={14} />
+                          </button>
                         </section>
 
                         <dl className="my-5 grid grid-cols-3 gap-2">
