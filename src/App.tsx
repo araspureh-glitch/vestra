@@ -75,229 +75,63 @@ const categoryOrder = [
   2, 0, 1, 3, 3, 0, 0, 0, 1, 1, 2, 2, 0, 0, 2, 3, 3, 4, 4, 4, 4, 4, 1, 3,
 ];
 
-const myPersonalItems: Item[] = [
-  // YOUR SHOES (featured first so they're immediately visible in Closet & Home!)
-  {
-    id: 'my-shoe-5',
-    name: 'Black Leather Chelsea Boots',
-    category: 'Shoes',
-    image: `${media}my-shoes/black-chelsea-boots.jpg`,
-    favorite: true,
-    notes: 'Sleek matte-polished black leather Chelsea boots with elastic side gusset and stacked heel.',
-    source: 'user',
-  },
-  {
-    id: 'my-shoe-1',
-    name: 'Nike P-6000 Triple Black',
-    category: 'Shoes',
-    image: `${media}my-shoes/nike-p6000-black.jpg?v=2`,
-    favorite: true,
-    notes: 'All-black retro runner with breathable mesh and layered overlays.',
-    source: 'user',
-  },
-  {
-    id: 'my-shoe-2',
-    name: 'Adidas Grand Court Base 3.0',
-    category: 'Shoes',
-    image: `${media}my-shoes/adidas-grand-court.jpg?v=2`,
-    favorite: true,
-    notes: 'Clean white leather court sneakers with classic black 3-stripes.',
-    source: 'user',
-  },
-  {
-    id: 'my-shoe-3',
-    name: 'Puma Cream & Black Gum',
-    category: 'Shoes',
-    image: `${media}my-shoes/puma-cream-gum.jpg?v=2`,
-    favorite: false,
-    notes: 'Warm ivory leather low-top sneakers with black formstrip and gum outsole.',
-    source: 'user',
-  },
-  {
-    id: 'my-shoe-4',
-    name: 'Dark Brown Suede Loafers',
-    category: 'Shoes',
-    image: `${media}my-shoes/brown-suede-loafers.jpg?v=2`,
-    favorite: true,
-    notes: 'Rich espresso brown suede loafers with clean off-white contrast sole.',
-    source: 'user',
-  },
-  // YOUR TOPS
-  {
-    id: 'my-top-1',
-    name: 'Ivory Cable-Knit Sweater',
-    category: 'Tops',
-    image: `${media}my-clothes/ivory-cable-knit-sweater.jpg`,
-    favorite: true,
-    notes: 'Warm ivory vertical cable-knit crewneck sweater, layered cleanly over a sky-blue oxford.',
-    source: 'user',
-  },
-  {
-    id: 'my-top-2',
-    name: 'Light Blue Oxford Shirt',
-    category: 'Tops',
-    image: `${media}my-clothes/light-blue-oxford-shirt.jpg`,
-    favorite: true,
-    notes: 'Crisp sky-blue cotton oxford button-down; ideal collar & cuff layer under knitwear.',
-    source: 'user',
-  },
-  {
-    id: 'my-top-3',
-    name: 'Tailored Matte Black Shirt',
-    category: 'Tops',
-    image: `${media}my-clothes/matte-black-shirt.jpg`,
-    favorite: true,
-    notes: 'Sleek full-sleeve matte black dress shirt for sharp monochrome looks.',
-    source: 'user',
-  },
-  {
-    id: 'my-top-4',
-    name: 'Burgundy Chevron Shirt',
-    category: 'Tops',
-    image: `${media}my-clothes/burgundy-chevron-shirt.jpg`,
-    favorite: true,
-    notes: 'Woven burgundy & ivory zig-zag patterned shirt paired with warm sand linen.',
-    source: 'user',
-  },
-  {
-    id: 'my-top-5',
-    name: 'Essential White Crewneck Tee',
-    category: 'Tops',
-    image: `${media}my-clothes/white-crewneck-tee.jpg`,
-    favorite: false,
-    notes: 'Clean everyday white tee for relaxed layering under overshirts.',
-    source: 'user',
-  },
-  // YOUR OUTERWEAR / LAYERS
-  {
-    id: 'my-outer-1',
-    name: 'Rose Mandarin Linen Overshirt',
-    category: 'Outerwear',
-    image: `${media}my-clothes/rose-linen-overshirt.jpg`,
-    favorite: true,
-    notes: 'Breathable dusty-rose band-collar linen overshirt worn open over a white tee.',
-    source: 'user',
-  },
-  // YOUR BOTTOMS
-  {
-    id: 'my-bottom-1',
-    name: 'Pleated Black Formal Trousers',
-    category: 'Bottoms',
-    image: `${media}my-clothes/pleated-black-trousers.jpg`,
-    favorite: true,
-    notes: 'Tailored double-pleat black trousers with crisp evening drape.',
-    source: 'user',
-  },
-  {
-    id: 'my-bottom-2',
-    name: 'Sand Relaxed Linen Trousers',
-    category: 'Bottoms',
-    image: `${media}my-clothes/sand-linen-trousers.jpg`,
-    favorite: true,
-    notes: 'Lightweight warm sand-beige linen trousers for effortless daytime elegance.',
-    source: 'user',
-  },
-  {
-    id: 'my-bottom-3',
-    name: 'Light-Wash Straight Jeans',
-    category: 'Bottoms',
-    image: `${media}my-clothes/light-wash-jeans.jpg`,
-    favorite: false,
-    notes: 'Relaxed ice-blue straight denim jeans for outdoor and weekend outfits.',
-    source: 'user',
-  },
-  // YOUR ACCESSORIES
-  {
-    id: 'my-acc-1',
-    name: 'Silver Chronograph Watch',
-    category: 'Accessories',
-    image: `${media}my-clothes/silver-link-watch.jpg`,
-    favorite: true,
-    notes: 'Brushed stainless steel link strap wristwatch with clean white minimalist dial.',
-    source: 'user',
-  },
-  {
-    id: 'my-acc-2',
-    name: 'Rectangular Black Sunglasses',
-    category: 'Accessories',
-    image: `${media}my-clothes/black-rect-sunglasses.jpg`,
-    favorite: true,
-    notes: 'Bold architectural matte-black rectangular frames.',
-    source: 'user',
-  },
-  {
-    id: 'my-acc-3',
-    name: 'Cream Woven Linen Scarf',
-    category: 'Accessories',
-    image: `${media}my-clothes/cream-woven-scarf.jpg`,
-    favorite: false,
-    notes: 'Soft ivory woven stole with subtle textured stripe border and fringed hem.',
-    source: 'user',
-  },
-];
+const starterFavoriteIds = new Set(['1', '2', '3', '4', '5', '19', '20', '23']);
 
-// Keep only a few complementary sample outerwear/essentials that don't overlap your real pieces
-const replacedSampleIds = new Set([
-  '4', '5', '6', '8', '9', '10', '13', '16', '17', '19', '20', '22', '23', '24',
-]);
-
-const initialItems: Item[] = [
-  ...myPersonalItems,
-  ...sampleNames
-    .map((name, i) => ({
-      id: String(i + 1),
-      name,
-      category: categories[categoryOrder[i]],
-      image: `${media}item-${String(i + 1).padStart(2, '0')}.webp`,
-      favorite: false,
-      notes: '',
-      source: 'sample' as const,
-    }))
-    .filter((item) => !replacedSampleIds.has(item.id)),
-];
+const initialItems: Item[] = sampleNames.map((name, i) => {
+  const id = String(i + 1);
+  return {
+    id,
+    name,
+    category: categories[categoryOrder[i]],
+    image: `${media}item-${String(i + 1).padStart(2, '0')}.webp`,
+    favorite: starterFavoriteIds.has(id),
+    notes: '',
+    source: 'sample' as const,
+  };
+});
 
 const edits = [
   {
-    name: 'All-Black Tailored',
+    name: 'Tailored Monochrome',
     label: 'Evening edit',
-    image: 'my-looks/look-monochrome.jpg',
+    image: 'edit-tailored.webp',
     fullBleed: true,
-    tone: '#2c2c2e',
-    items: ['my-top-3', 'my-bottom-1', 'my-shoe-5', 'my-acc-2', null] as (string | null)[],
-    filter: 'Monochrome',
+    tone: '#5a626a',
+    items: ['2', '23', '5', '20', '12'] as (string | null)[],
+    filter: 'Tailored',
     description:
-      'Sharp evening monochrome: your tailored matte black shirt tucked into pleated black trousers with rectangular black sunglasses and Black Leather Chelsea Boots.',
+      'Sharp monochrome tailoring: an oversized white poplin shirt layered with a long wool coat, tailored black trousers, oval sunglasses, and leather penny loafers.',
   },
   {
-    name: 'Sandstone & Linen',
-    label: 'Heritage edit',
-    image: 'my-looks/look-heritage.jpg',
+    name: 'Poplin & Wide-Leg',
+    label: 'Minimal edit',
+    image: 'edit-shirt.webp',
     fullBleed: true,
-    tone: '#d4c3aa',
-    items: ['my-top-4', 'my-bottom-2', 'my-shoe-4', 'my-acc-3', null] as (string | null)[],
-    filter: 'Linen',
+    tone: '#c7c9cb',
+    items: ['2', '3', '4', '19', null] as (string | null)[],
+    filter: 'Shirts',
     description:
-      'Your burgundy chevron shirt and cream woven stole paired with warm sand linen trousers and dark brown suede loafers.',
+      'Effortless everyday minimalism: crisp oversized poplin paired with fluid wide-leg trousers, canvas court sneakers, and a brushed silver link watch.',
   },
   {
-    name: 'Cable-Knit & Oxford',
+    name: 'Suede Bomber',
     label: 'Outfit of the day',
-    image: 'my-looks/look-cableknit.jpg',
+    image: 'edit-suede.webp',
     fullBleed: true,
-    tone: '#d8c9b5',
-    items: ['my-top-1', 'my-bottom-2', 'my-shoe-4', 'my-acc-1', null] as (string | null)[],
-    filter: 'Sweater',
+    tone: '#a89986',
+    items: ['8', '23', '24', '21', '1'] as (string | null)[],
+    filter: 'Outerwear',
     description:
-      'Your ivory cable-knit crewneck layered over a crisp light-blue oxford shirt, finished with your silver white-dial watch and dark brown suede loafers.',
+      'Warm textured suede bomber layered over a heavyweight white tee and tailored black trousers, finished with a chocolate leather belt and ankle boots.',
   },
 ];
 
 const defaultProfile = {
-  name: 'Humanshu',
-  avatar: `${media}my-looks/my-avatar.jpg`,
-  style: 'Knit layering, warm linen heritage & sharp evening monochrome',
-  colors: 'Ivory, Sand, Matte Black, Burgundy, Sky Blue',
-  preferred: 'Tops, Bottoms, Shoes, Accessories',
+  name: 'Guest',
+  avatar: '',
+  style: '',
+  colors: '',
+  preferred: 'Tops, Bottoms, Outerwear, Shoes',
 };
 
 type ProfileData = typeof defaultProfile & {
@@ -420,6 +254,37 @@ function cleanFileTitle(filename: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\b\w/g, (l) => l.toUpperCase());
+}
+
+function UserAvatar({
+  src,
+  name,
+  className = 'h-10 w-10',
+  textClass = 'text-sm',
+}: {
+  src?: string;
+  name: string;
+  className?: string;
+  textClass?: string;
+}) {
+  if (src) {
+    return (
+      <SmartImage
+        src={src}
+        alt={`${name} profile portrait`}
+        className={`${className} shrink-0 rounded-full object-cover object-[center_20%]`}
+      />
+    );
+  }
+  const initial = (name.trim().charAt(0) || 'V').toUpperCase();
+  return (
+    <span
+      aria-hidden="true"
+      className={`${className} ${textClass} grid shrink-0 place-items-center rounded-full bg-stone font-semibold text-ink`}
+    >
+      {initial}
+    </span>
+  );
 }
 
 function StatusBar({ lightText = false }: { lightText?: boolean }) {
@@ -579,10 +444,11 @@ function LookDetail({
               {edit.name}
             </h2>
             <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-              <SmartImage
-                src={profile.avatar}
-                alt=""
-                className="h-5 w-5 shrink-0 rounded-full object-cover"
+              <UserAvatar
+                src={profile.avatar || profile.magazinePhotos?.[0]}
+                name={profile.name}
+                className="h-5 w-5"
+                textClass="text-[10px]"
               />
               <span className="truncate">{profile.name}</span>
             </div>
@@ -895,56 +761,32 @@ export default function App() {
   const storageError = () =>
     setNotice('Device storage is full or unavailable. Changes may not survive a refresh.');
 
-  const [deletedIds, setDeletedIds] = useLocal<string[]>('vestra-deleted-v7', [], storageError);
-  const [items, setItems] = useLocal<Item[]>('vestra-items-v7', initialItems, storageError);
+  const [items, setItems] = useLocal<Item[]>('vestra-items-v9', initialItems, storageError);
   const [outfits, setOutfits] = useLocal<Outfit[]>(
-    'vestra-outfits-v7',
+    'vestra-outfits-v9',
     [
-      { id: 'ootd-cableknit', name: edits[2].name, items: edits[2].items, favorite: true },
-      { id: 'heritage-sand', name: edits[1].name, items: edits[1].items, favorite: true },
-      { id: 'evening-black', name: edits[0].name, items: edits[0].items, favorite: true },
+      { id: 'ootd-suede', name: edits[2].name, items: edits[2].items, favorite: true },
+      { id: 'minimal-poplin', name: edits[1].name, items: edits[1].items, favorite: true },
+      { id: 'evening-tailored', name: edits[0].name, items: edits[0].items, favorite: true },
       {
-        id: 'forest-casual',
-        name: 'Forest Casual Layers',
-        items: ['my-top-5', 'my-bottom-3', 'my-shoe-2', 'my-acc-1', 'my-outer-1'],
+        id: 'weekend-denim',
+        name: 'Weekend Denim Layers',
+        items: ['6', '9', '16', '19', '11'],
         favorite: true,
       },
     ],
     storageError
   );
   const [profile, setProfile] = useLocal<ProfileData>(
-    'vestra-profile-v8',
+    'vestra-profile-v9',
     defaultProfile,
     storageError
   );
   const [draft, setDraft] = useLocal<(string | null)[]>(
-    'vestra-draft-v7',
+    'vestra-draft-v9',
     edits[2].items,
     storageError
   );
-
-  // Auto-sync built-in personal wardrobe items across HMR and updates unless explicitly deleted
-  useEffect(() => {
-    setItems((prev) => {
-      const byId = new Map(prev.map((item) => [item.id, item]));
-      let changed = false;
-      const missing: Item[] = [];
-      for (const builtIn of myPersonalItems) {
-        if (deletedIds.includes(builtIn.id)) continue;
-        const existing = byId.get(builtIn.id);
-        if (!existing) {
-          missing.push(builtIn);
-          changed = true;
-        } else if (existing.image !== builtIn.image) {
-          byId.set(builtIn.id, { ...existing, image: builtIn.image });
-          changed = true;
-        }
-      }
-      if (!changed) return prev;
-      const updatedPrev = prev.map((item) => byId.get(item.id) ?? item);
-      return [...missing, ...updatedPrev];
-    });
-  }, [deletedIds, setItems]);
 
   const [activeEdit, setActiveEdit] = useState(2);
   const [editFilter, setEditFilter] = useState('All');
@@ -1037,6 +879,7 @@ export default function App() {
     setProfile((prev) => ({
       ...prev,
       ...(finalPhotos ? { magazinePhotos: finalPhotos } : {}),
+      avatar: prev.avatar || finalPhotos?.[0] || '',
       name: prefs.name,
       style: prefs.styles.length ? prefs.styles.join(', ') : '',
       colors: prefs.colors.length ? prefs.colors.join(', ') : '',
@@ -1148,7 +991,6 @@ export default function App() {
   }
 
   function removeItem(id: string) {
-    setDeletedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setItems((list) => list.filter((i) => i.id !== id));
     setDraft((list) => list.map((entry) => (entry === id ? null : entry)));
     setOutfits((list) =>
@@ -1396,10 +1238,10 @@ export default function App() {
                       aria-label="Open profile"
                       className="flex min-h-10 max-w-[72%] items-center gap-2.5 rounded-full text-left"
                     >
-                      <SmartImage
-                        src={profile.avatar}
-                        alt=""
-                        className="h-10 w-10 shrink-0 rounded-full border border-white/90 object-cover shadow-sm"
+                      <UserAvatar
+                        src={profile.avatar || profile.magazinePhotos?.[0]}
+                        name={profile.name}
+                        className="h-10 w-10 border border-white/90 shadow-sm"
                       />
                       <span className="min-w-0">
                         <span className="block text-[11px] leading-tight text-muted">
@@ -1449,7 +1291,7 @@ export default function App() {
 
                           {/* Frosted Glass Filter Pills (generous vertical padding so active pill shadow never clips) */}
                           <div className="-mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4 py-3 no-scrollbar">
-                            {['All', 'Sweater', 'Linen', 'Monochrome'].map((filter) => (
+                            {['All', 'Outerwear', 'Shirts', 'Tailored'].map((filter) => (
                               <button
                                 key={filter}
                                 type="button"
@@ -1596,11 +1438,11 @@ export default function App() {
                           </button>
                         </section>
 
-                        {/* Dedicated Shoe Rotation Showcase right at top of Home */}
+                        {/* Footwear Showcase */}
                         <section className="mt-3 border-t border-ink/8 pt-6">
                           <SectionHeading
                             eyebrow="Footwear"
-                            title="My Shoes"
+                            title="Footwear Edit"
                             action={
                               <button
                                 type="button"
@@ -1661,10 +1503,15 @@ export default function App() {
 
                           <section className="glass-surface rounded-[28px] p-5">
                             <SectionHeading eyebrow="The Identity" title="Your Style" />
-                            <p className="text-sm text-muted">{profile.style}</p>
-                            <p className="mt-2.5 text-sm font-semibold text-ink">
-                              {profile.colors}
+                            <p className="text-sm text-muted">
+                              {profile.style ||
+                                'Complete your style profile to personalise VESTRA.'}
                             </p>
+                            {profile.colors && (
+                              <p className="mt-2.5 text-sm font-semibold text-ink">
+                                {profile.colors}
+                              </p>
+                            )}
                             <button
                               type="button"
                               className={`${light} mt-4 min-h-10 px-4 text-xs`}
@@ -1994,10 +1841,11 @@ export default function App() {
 
                         <section className="glass-surface grid gap-4 rounded-[28px] p-5">
                           <div className="flex items-center gap-4">
-                            <SmartImage
-                              src={profile.avatar}
-                              alt="Profile portrait"
-                              className="h-20 w-20 shrink-0 rounded-full border-2 border-white object-cover shadow-sm"
+                            <UserAvatar
+                              src={profile.avatar || profile.magazinePhotos?.[0]}
+                              name={profile.name}
+                              className="h-20 w-20 border-2 border-white shadow-sm"
+                              textClass="text-2xl"
                             />
                             <div className="min-w-0">
                               <h3 className="truncate font-editorial text-2xl font-bold tracking-[-0.03em]">
