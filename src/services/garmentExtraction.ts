@@ -71,7 +71,7 @@ export const GARMENT_COLOR_PALETTE: DetectedColor[] = [
   { name: 'Dusty Rose', hex: '#C98F96' },
 ];
 
-const MEDIAPIPE_WASM_ROOT = '/mediapipe/wasm';
+const MEDIAPIPE_WASM_ROOT = `${import.meta.env.BASE_URL}mediapipe/wasm`;
 const MEDIAPIPE_MULTICLASS_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 

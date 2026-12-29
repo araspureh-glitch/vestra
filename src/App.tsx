@@ -3,7 +3,7 @@ import { SmartImage } from './components/SmartImage';
 import { SmartUploadFlow } from './components/smart-upload/SmartUploadFlow';
 import { processImageFile, saveUploadedImage } from './utils/imageStorage';
 
-const media = '/wardrobe/';
+const media = `${import.meta.env.BASE_URL}wardrobe/`;
 const categories = ['Tops', 'Bottoms', 'Outerwear', 'Shoes', 'Accessories'] as const;
 type Category = (typeof categories)[number];
 
