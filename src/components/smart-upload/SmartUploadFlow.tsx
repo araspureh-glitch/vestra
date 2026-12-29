@@ -71,6 +71,7 @@ function cleanFileTitle(filename: string): string {
 
 export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) => {
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  const directGalleryInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<FlowStep>('choose');
   const [lastInputMode, setLastInputMode] = useState<'camera' | 'gallery' | 'manual'>('gallery');
@@ -140,6 +141,30 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
     e.target.value = '';
   };
 
+  const handleDirectGallerySelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      e.target.value = '';
+      return;
+    }
+    try {
+      const processed = await processImageFile(file, 900);
+      setFinalImageDataUrl(processed);
+      setOriginalImageDataUrl(processed);
+      setFinalBgMode('beige');
+      setExtractionResult(null);
+      if (!name.trim()) {
+        setName(cleanFileTitle(file.name));
+        setCategory(guessCategoryFromName(file.name));
+      }
+    } catch {
+      // Keep current form state if file cannot be decoded
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const handleUseOriginalFallback = async () => {
     if (!sourceBlob) return;
     try {
@@ -195,6 +220,13 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
         type="file"
         accept="image/*"
         onChange={handleGallerySelect}
+        className="hidden"
+      />
+      <input
+        ref={directGalleryInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleDirectGallerySelect}
         className="hidden"
       />
 
@@ -390,19 +422,35 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             )}
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-ink">
-                {finalImageDataUrl ? 'Catalog garment ready' : 'Manual wardrobe entry'}
+                {extractionResult
+                  ? 'Catalog garment ready'
+                  : finalImageDataUrl
+                  ? 'Photo selected from gallery'
+                  : 'Manual wardrobe entry'}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">
-                {finalImageDataUrl
+                {extractionResult
                   ? 'Both processed and original photos are preserved locally.'
+                  : finalImageDataUrl
+                  ? 'Ready to save directly without editing.'
                   : 'You can add a photograph anytime from My Closet.'}
               </p>
               <button
                 type="button"
-                onClick={() => setStep(extractionResult ? 'edit' : 'choose')}
+                onClick={() => {
+                  if (extractionResult) {
+                    setStep('edit');
+                  } else {
+                    directGalleryInputRef.current?.click();
+                  }
+                }}
                 className="mt-1.5 text-[11px] font-semibold text-ink underline underline-offset-2"
               >
-                {extractionResult ? 'Back to Editor' : 'Add Photo Instead'}
+                {extractionResult
+                  ? 'Back to Editor'
+                  : finalImageDataUrl
+                  ? 'Change Photo'
+                  : 'Add Photo Instead'}
               </button>
             </div>
           </div>
