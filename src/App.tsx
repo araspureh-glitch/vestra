@@ -1303,8 +1303,8 @@ export default function App() {
                             <span className="tracking-normal">अंदाज़</span>.
                           </h1>
 
-                          {/* Frosted Glass Filter Pills (single clean horizontal row on all phone widths) */}
-                          <div className="-mx-4 mt-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+                          {/* Frosted Glass Filter Pills (generous vertical padding so active pill shadow never clips) */}
+                          <div className="-mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4 py-3 no-scrollbar">
                             {['All', 'Sweater', 'Linen', 'Monochrome'].map((filter) => (
                               <button
                                 key={filter}
@@ -1566,7 +1566,7 @@ export default function App() {
                             />
                           </label>
 
-                          <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+                          <div className="-mx-4 -my-1.5 flex items-center gap-2 overflow-x-auto px-4 py-3 no-scrollbar">
                             {(['All', ...categories] as const).map((cat) => (
                               <button
                                 key={cat}
