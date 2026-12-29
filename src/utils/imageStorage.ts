@@ -69,6 +69,32 @@ export async function processImageFile(file: File, maxDimension = 1000): Promise
   });
 }
 
+/**
+ * Reads an image file verbatim without resizing, re-encoding, or altering colors,
+ * and persists the exact original data URL in IndexedDB so original photography
+ * is preserved faithfully across reloads.
+ */
+export async function saveOriginalImageFile(file: File): Promise<{
+  idbRef: string;
+  dataUrl: string;
+}> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.onload = () => {
+      if (typeof reader.result === 'string' && reader.result.startsWith('data:image/')) {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Unsupported image format'));
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const idbRef = await saveUploadedImage(dataUrl);
+  return { idbRef, dataUrl };
+}
+
 export async function saveUploadedImage(dataUrl: string): Promise<string> {
   const key = `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   try {

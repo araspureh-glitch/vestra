@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SmartImage } from './components/SmartImage';
 import { SmartUploadFlow } from './components/smart-upload/SmartUploadFlow';
+import {
+  OnboardingUploadScreen,
+  type OnboardingPhotos,
+} from './components/onboarding/OnboardingUploadScreen';
+import { PersonalisedMagazineReveal } from './components/onboarding/PersonalisedMagazineReveal';
 import { processImageFile, saveUploadedImage } from './utils/imageStorage';
 
 const media = `${import.meta.env.BASE_URL}wardrobe/`;
@@ -291,7 +296,11 @@ const defaultProfile = {
   preferred: 'Tops, Bottoms, Shoes, Accessories',
 };
 
-type ProfileData = typeof defaultProfile;
+type ProfileData = typeof defaultProfile & {
+  magazinePhotos?: [string, string, string];
+};
+
+type AppStage = 'splash' | 'upload' | 'magazine' | 'app';
 
 const icons = {
   home: 'M4 10.5 12 4l8 6.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8.5Z M9.5 16.5c.8.8 1.6 1 2.5 1s1.7-.2 2.5-1',
@@ -878,13 +887,15 @@ function EditItemForm({ item, save }: { item: Item; save: (value: Item) => void 
 }
 
 export default function App() {
-  const [entered, setEntered] = useState<boolean>(() => {
+  const [stage, setStage] = useState<AppStage>(() => {
     try {
-      return sessionStorage.getItem('vestra-entered') === '1';
+      return sessionStorage.getItem('vestra-entered') === '1' ? 'app' : 'splash';
     } catch {
-      return false;
+      return 'splash';
     }
   });
+  const [onboardingDraft, setOnboardingDraft] = useState<OnboardingPhotos>([null, null, null]);
+  const [uploadFromProfile, setUploadFromProfile] = useState(false);
   const [page, setPage] = useState<Page>('Home');
   const [notice, setNotice] = useState('');
 
@@ -995,13 +1006,52 @@ export default function App() {
     .map((id) => items.find((item) => item.id === id))
     .filter((item): item is Item => Boolean(item));
 
-  function startApp() {
-    setEntered(true);
+  function startOnboarding() {
+    setUploadFromProfile(false);
+    setOnboardingDraft(
+      profile.magazinePhotos ? [...profile.magazinePhotos] : [null, null, null]
+    );
+    setStage('upload');
+  }
+
+  function completePhotoUpload(photos: [string, string, string]) {
+    setOnboardingDraft(photos);
+    setProfile((prev) => ({ ...prev, magazinePhotos: photos }));
+    setStage('magazine');
+  }
+
+  function enterVestraFromMagazine() {
+    const finalPhotos: [string, string, string] | undefined =
+      onboardingDraft[0] && onboardingDraft[1] && onboardingDraft[2]
+        ? [onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]
+        : profile.magazinePhotos;
+    if (finalPhotos) {
+      setProfile((prev) => ({ ...prev, magazinePhotos: finalPhotos }));
+    }
+    setUploadFromProfile(false);
+    setPage('Home');
+    setShowLook(false);
+    setStage('app');
     try {
       sessionStorage.setItem('vestra-entered', '1');
     } catch {
       // ignore
     }
+  }
+
+  function openSavedMagazine() {
+    if (!profile.magazinePhotos) return;
+    setOnboardingDraft([...profile.magazinePhotos]);
+    setUploadFromProfile(true);
+    setStage('magazine');
+  }
+
+  function openPhotoUpdaterFromProfile() {
+    setOnboardingDraft(
+      profile.magazinePhotos ? [...profile.magazinePhotos] : [null, null, null]
+    );
+    setUploadFromProfile(true);
+    setStage('upload');
   }
 
   function go(next: Page) {
@@ -1211,7 +1261,7 @@ export default function App() {
     <div className="min-h-screen min-h-dvh w-full sm:flex sm:h-dvh sm:items-center sm:justify-center sm:overflow-hidden sm:p-5">
       <div className="relative mx-auto flex min-h-screen min-h-dvh w-full flex-col overflow-x-clip bg-bg text-ink sm:h-[852px] sm:min-h-0 sm:max-h-[calc(100dvh-2.5rem)] sm:max-w-[412px] sm:overflow-hidden sm:rounded-[48px] sm:border-[6px] sm:border-[#1c1c1e] sm:shadow-phone">
         {/* Soft Warm Alabaster Ambient Light Orbs (makes frosted glass genuinely luminous!) */}
-        {entered && (
+        {stage === 'app' && (
           <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden sm:absolute">
             <div className="absolute -right-14 -top-10 h-60 w-60 rounded-full bg-[#dfd1be]/55 blur-3xl" />
             <div className="absolute -left-16 top-[36%] h-64 w-64 rounded-full bg-[#c9d6da]/45 blur-3xl" />
@@ -1219,8 +1269,35 @@ export default function App() {
           </div>
         )}
 
-        {!entered ? (
-          <WelcomeScreen onStart={startApp} />
+        {stage === 'splash' ? (
+          <WelcomeScreen onStart={startOnboarding} />
+        ) : stage === 'upload' ? (
+          <div className="flex min-h-dvh w-full flex-col bg-bg sm:h-full sm:min-h-0">
+            <StatusBar />
+            <div className="flex-1 sm:min-h-0">
+              <OnboardingUploadScreen
+                initialPhotos={onboardingDraft}
+                onComplete={completePhotoUpload}
+                onBack={uploadFromProfile ? () => setStage('app') : undefined}
+                backLabel="Back to Profile"
+              />
+            </div>
+          </div>
+        ) : stage === 'magazine' &&
+          onboardingDraft[0] &&
+          onboardingDraft[1] &&
+          onboardingDraft[2] ? (
+          <div className="flex min-h-dvh w-full flex-col bg-bg sm:h-full sm:min-h-0">
+            <StatusBar />
+            <div className="flex-1 sm:min-h-0">
+              <PersonalisedMagazineReveal
+                photos={[onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]}
+                userName={profile.name}
+                onEnterVestra={enterVestraFromMagazine}
+                onEditPhotos={() => setStage('upload')}
+              />
+            </div>
+          </div>
         ) : (
           <>
             <StatusBar />
@@ -1884,6 +1961,75 @@ export default function App() {
                           ))}
                         </dl>
 
+                        {/* Saved Personal Magazine Edition (from onboarding) */}
+                        <section className="glass-surface mb-6 rounded-[28px] p-4">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div>
+                              <p className={overline}>Personal Edition</p>
+                              <h3 className="mt-1 font-magazine text-[24px] font-medium leading-none text-ink">
+                                Your Magazine
+                              </h3>
+                            </div>
+                            <span className="font-magazine text-xs italic text-muted">
+                              Wear Your <span className="not-italic text-ink">अंदाज़</span>.
+                            </span>
+                          </div>
+
+                          {profile.magazinePhotos ? (
+                            <>
+                              <div className="mt-3.5 grid grid-cols-3 gap-2">
+                                {profile.magazinePhotos.map((photoRef, idx) => (
+                                  <button
+                                    key={`${photoRef}-${idx}`}
+                                    type="button"
+                                    onClick={openSavedMagazine}
+                                    aria-label={`View Magazine portrait 0${idx + 1}`}
+                                    className="overflow-hidden rounded-2xl border border-white/90 bg-white p-1 transition-transform hover:-translate-y-0.5"
+                                  >
+                                    <div className="aspect-[3/4] w-full overflow-hidden rounded-xl bg-stone/60">
+                                      <SmartImage
+                                        src={photoRef}
+                                        alt={`Saved onboarding portrait 0${idx + 1}`}
+                                        className="h-full w-full object-cover object-[center_20%]"
+                                      />
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
+                              <div className="mt-3.5 grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={openSavedMagazine}
+                                  className={`${dark} min-h-10 px-3 text-xs`}
+                                >
+                                  View Magazine <Icon name="diagonal" size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={openPhotoUpdaterFromProfile}
+                                  className={`${light} min-h-10 px-3 text-xs`}
+                                >
+                                  Update Photos
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="mt-3">
+                              <p className="text-xs leading-relaxed text-muted">
+                                Upload three personal photos to generate your editorial magazine
+                                reveal.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={openPhotoUpdaterFromProfile}
+                                className={`${dark} mt-3.5 min-h-10 w-full text-xs`}
+                              >
+                                Create Personal Magazine <Icon name="diagonal" size={14} />
+                              </button>
+                            </div>
+                          )}
+                        </section>
+
                         <SectionHeading
                           eyebrow="The Lookbook"
                           title="Saved Outfit Collection"
@@ -2309,7 +2455,7 @@ export default function App() {
                       className={`${light} text-xs`}
                       onClick={() => {
                         setDialog(null);
-                        setEntered(false);
+                        setStage('splash');
                         try {
                           sessionStorage.removeItem('vestra-entered');
                         } catch {
