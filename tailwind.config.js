@@ -14,9 +14,9 @@ export default {
         stone: '#edeae3',
       },
       fontFamily: {
-        sans: ['"DM Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        ui: ['"DM Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        editorial: ['"DM Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        sans: ['"DM Sans"', '"Noto Sans Devanagari"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        ui: ['"DM Sans"', '"Noto Sans Devanagari"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        editorial: ['"DM Sans"', '"Noto Sans Devanagari"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       },
       boxShadow: {
         dock: '0 14px 36px -10px rgba(23, 23, 23, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9)',

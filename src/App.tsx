@@ -1301,11 +1301,11 @@ export default function App() {
                           <h1
                             ref={homeHeading}
                             tabIndex={-1}
-                            className="text-[clamp(2.15rem,10.2vw,2.7rem)] font-bold leading-[1.04] tracking-[-0.055em] text-[#1d1927] outline-none"
+                            className="text-[clamp(2.15rem,10.2vw,2.7rem)] font-bold leading-[1.08] tracking-[-0.055em] text-[#1d1927] outline-none"
                           >
-                            Exclusive
+                            Wear Your
                             <br />
-                            Collections
+                            <span className="tracking-normal">अंदाज़</span>.
                           </h1>
 
                           {/* Frosted Glass Filter Pills (single clean horizontal row on all phone widths) */}

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --font-ui: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-ui: 'DM Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, sans-serif;
   --color-bg: #f7f6f2;
   --color-ink: #171717;
   --color-muted: #6d6862;
