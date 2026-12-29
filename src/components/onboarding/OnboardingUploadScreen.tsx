@@ -298,7 +298,7 @@ export function OnboardingUploadScreen({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex min-h-9 items-center rounded-full border border-black/[0.05] bg-white px-4 py-1.5 text-[12px] font-semibold text-[#171717] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#FAF9F6]"
+              className="inline-flex min-h-9 items-center rounded-full bg-white px-4 py-1.5 text-[12px] font-semibold text-[#171717] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#FAF9F6]"
             >
               {backLabel}
             </button>
