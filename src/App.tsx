@@ -1249,8 +1249,8 @@ export default function App() {
                 />
               ) : (
                 <>
-                  {/* Sticky Translucent Frosted Glass Header */}
-                  <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-2.5 border-b border-white/60 bg-[#f7f6f2]/75 px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl sm:pt-2.5">
+                  {/* Seamless Sticky Frosted Header (no white bottom border) */}
+                  <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-2.5 bg-gradient-to-b from-[#f7f6f2] via-[#f7f6f2]/85 to-transparent px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-3 backdrop-blur-md sm:pt-2.5">
                     <button
                       type="button"
                       onClick={() => go('Profile')}
