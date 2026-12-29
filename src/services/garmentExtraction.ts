@@ -1,22 +1,23 @@
 /**
  * Modular AI Garment Extraction & Segmentation Service for VESTRA.
  *
- * Uses REAL on-device neural networks (no simulated/fake delays):
- * 1. MediaPipe Multiclass Image Segmenter (`selfie_multiclass_256x256.tflite`)
- *    - Class 0: Background
- *    - Class 1: Hair
- *    - Class 2: Body-skin (arms, hands, neck, legs)
- *    - Class 3: Face-skin
- *    - Class 4: Clothes
- *    - Class 5: Accessories / Others
- *    Detects whether a person is present in the photograph and isolates ONLY visible
- *    clothing pixels while excluding face, hair, and skin.
- * 2. `@imgly/background-removal` (ONNX IS-Net salient object matting)
- *    Generates crisp, high-resolution foreground alpha boundaries for both flat-lay/hanging
- *    garments and person-worn silhouettes.
- * 3. Optional External API Adapter (`VITE_GARMENT_EXTRACTION_API_URL`)
+ * Uses REAL on-device neural networks (zero simulated/fake processing):
+ * 1. Google MediaPipe Multiclass Image Segmenter (`selfie_multiclass_256x256.tflite`)
+ *    - Class 0: Background | Class 1: Hair | Class 2: Body-skin | Class 3: Face-skin
+ *    - Class 4: Clothes    | Class 5: Accessories / Others
+ *    Statically imported (no brittle dynamic chunk URLs on iOS Safari) and served with
+ *    local WASM (`/mediapipe/wasm/`) to isolate ONLY visible clothing while removing
+ *    face, hair, hands, arms, and background.
+ * 2. `@imgly/background-removal` (ONNX IS-Net foreground matting, CPU/non-worker safe mode)
+ *    Generates crisp high-resolution foreground alpha boundaries when supported by the device.
+ * 3. iOS-Safe Neural Fallback (`deeplab_v3.tflite` + adaptive border-sampled matting)
+ *    Automatically activates if ONNX WASM/CDN is blocked or memory-constrained on mobile
+ *    Safari, ensuring reliable real garment isolation on iPhone & Android.
+ * 4. Optional External Cloud API Adapter (`VITE_GARMENT_EXTRACTION_API_URL`)
  *    Clean connection contract for routing extraction to a custom cloud garment-parsing backend.
  */
+
+import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
 
 export type ExtractionStage =
   | 'preparing'
@@ -47,7 +48,7 @@ export interface ExtractionResult {
   /** Whether body parts (hands/arms/hair) overlapped or bordered the garment region */
   partialOcclusionLikely: boolean;
   /** Which real engine produced this mask */
-  engine: 'external-api' | 'mediapipe+onnx' | 'onnx-flatlay';
+  engine: 'external-api' | 'mediapipe+onnx' | 'mediapipe-clothes' | 'onnx-flatlay' | 'mediapipe-flatlay';
   /** Auto-detected dominant garment colour mapped to VESTRA palette */
   dominantColor: DetectedColor;
   /** Non-fatal honest guidance note for the user */
@@ -74,16 +75,16 @@ export const GARMENT_COLOR_PALETTE: DetectedColor[] = [
 const MEDIAPIPE_WASM_ROOT = `${import.meta.env.BASE_URL}mediapipe/wasm`;
 const MEDIAPIPE_MULTICLASS_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
+const MEDIAPIPE_DEEPLAB_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/image_segmenter/deeplab_v3/float32/latest/deeplab_v3.tflite';
 
-// Cached singleton for MediaPipe ImageSegmenter so subsequent extractions are fast
-let segmenterPromise: Promise<import('@mediapipe/tasks-vision').ImageSegmenter> | null = null;
+// Cached singletons so subsequent extractions run instantaneously
+let personSegmenterPromise: Promise<ImageSegmenter> | null = null;
+let objectSegmenterPromise: Promise<ImageSegmenter> | null = null;
 
-async function getPersonClothesSegmenter(): Promise<
-  import('@mediapipe/tasks-vision').ImageSegmenter
-> {
-  if (!segmenterPromise) {
-    segmenterPromise = (async () => {
-      const { FilesetResolver, ImageSegmenter } = await import('@mediapipe/tasks-vision');
+async function getPersonClothesSegmenter(): Promise<ImageSegmenter> {
+  if (!personSegmenterPromise) {
+    personSegmenterPromise = (async () => {
       const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
       return ImageSegmenter.createFromOptions(vision, {
         baseOptions: {
@@ -95,11 +96,32 @@ async function getPersonClothesSegmenter(): Promise<
         outputConfidenceMasks: true,
       });
     })().catch((err) => {
-      segmenterPromise = null;
+      personSegmenterPromise = null;
       throw err;
     });
   }
-  return segmenterPromise;
+  return personSegmenterPromise;
+}
+
+async function getObjectSegmenter(): Promise<ImageSegmenter> {
+  if (!objectSegmenterPromise) {
+    objectSegmenterPromise = (async () => {
+      const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
+      return ImageSegmenter.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: MEDIAPIPE_DEEPLAB_MODEL_URL,
+          delegate: 'CPU',
+        },
+        runningMode: 'IMAGE',
+        outputCategoryMask: true,
+        outputConfidenceMasks: false,
+      });
+    })().catch((err) => {
+      objectSegmenterPromise = null;
+      throw err;
+    });
+  }
+  return objectSegmenterPromise;
 }
 
 function loadHtmlImage(src: string): Promise<HTMLImageElement> {
@@ -122,12 +144,12 @@ function fileToDataUrl(file: Blob): Promise<string> {
 }
 
 /**
- * Normalizes any uploaded/captured image into a clean working canvas (<= 1100px)
+ * Normalizes any uploaded/captured image into a clean working canvas (<= 960px for smooth mobile RAM)
  * while preserving original colour, orientation, and proportions.
  */
 async function normalizeToCanvas(
   source: File | Blob | string,
-  maxDim = 1100
+  maxDim = 960
 ): Promise<{ canvas: HTMLCanvasElement; dataUrl: string; blob: Blob }> {
   const rawUrl = typeof source === 'string' ? source : await fileToDataUrl(source);
   const img = await loadHtmlImage(rawUrl);
@@ -227,7 +249,6 @@ async function extractViaExternalApi(
   ctx.drawImage(img, 0, 0);
 
   const { centeredDataUrl, dominantColor } = centerCropAndInspect(canvas);
-
   onProgress?.({ stage: 'complete', percent: 100, label: 'Garment extracted' });
 
   return {
@@ -280,7 +301,6 @@ async function analyzePersonAndClothes(
     let faceSkinCount = 0;
     let clothesCount = 0;
 
-    // Bounding box of clothes pixels to check if hands/arms overlap the garment region
     let cMinX = mw;
     let cMaxX = 0;
     let cMinY = mh;
@@ -306,18 +326,15 @@ async function analyzePersonAndClothes(
     const faceOrHairRatio = (hairCount + faceSkinCount) / total;
     const clothesRatio = clothesCount / total;
 
-    // Require clear human features (face/hair/skin) AND clothes to activate person-garment isolation
     const personDetected =
-      (faceOrHairRatio > 0.012 || personRatio > 0.03) && clothesRatio > 0.015;
+      (faceOrHairRatio > 0.01 || personRatio > 0.025) && clothesRatio > 0.015;
     const clothesFound = clothesRatio > 0.015;
 
-    // Detect if body skin (arms/hands) sits inside the garment's bounding rectangle
     let skinInsideClothesBox = 0;
     if (personDetected && cMaxX > cMinX && cMaxY > cMinY) {
       for (let y = cMinY; y <= cMaxY; y++) {
         for (let x = cMinX; x <= cMaxX; x++) {
-          const cls = categories[y * mw + x];
-          if (cls === 2) skinInsideClothesBox++;
+          if (categories[y * mw + x] === 2) skinInsideClothesBox++;
         }
       }
     }
@@ -336,7 +353,6 @@ async function analyzePersonAndClothes(
       for (let i = 0; i < total; i++) {
         const cVal = clothesConf[i];
         const bVal = Math.min(1, hairConf[i] + bodyConf[i] + faceConf[i]);
-        // Keep clothes confidence strictly where it outweighs body/face/hair
         clothesMask[i] = cVal > bVal ? Math.round(cVal * 255) : 0;
         bodyMask[i] = Math.round(bVal * 255);
       }
@@ -360,13 +376,57 @@ async function analyzePersonAndClothes(
       bodyMask,
     };
   } catch {
-    // Graceful fallback if offline or model blocked — caller still runs ONNX background removal
     return null;
   }
 }
 
 /**
- * Upsamples a low-res neural mask cleanly onto target dimensions using Canvas bilinear smoothing.
+ * Fast separable alpha feathering that works identically across all iOS Safari & Android versions.
+ */
+function smoothAlphaMask(
+  alpha: Uint8ClampedArray,
+  w: number,
+  h: number,
+  radius = 2
+): Uint8ClampedArray {
+  if (radius <= 0) return alpha;
+  const tmp = new Uint8ClampedArray(w * h);
+  const out = new Uint8ClampedArray(w * h);
+  const span = radius * 2 + 1;
+
+  // Horizontal pass
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let dx = -radius; dx <= radius; dx++) {
+      sum += alpha[row + Math.max(0, Math.min(w - 1, dx))];
+    }
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = Math.round(sum / span);
+      const outX = Math.max(0, x - radius);
+      const inX = Math.min(w - 1, x + radius + 1);
+      sum += alpha[row + inX] - alpha[row + outX];
+    }
+  }
+
+  // Vertical pass
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let dy = -radius; dy <= radius; dy++) {
+      sum += tmp[Math.max(0, Math.min(h - 1, dy)) * w + x];
+    }
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = Math.round(sum / span);
+      const outY = Math.max(0, y - radius);
+      const inY = Math.min(h - 1, y + radius + 1);
+      sum += tmp[inY * w + x] - tmp[outY * w + x];
+    }
+  }
+  return out;
+}
+
+/**
+ * Upsamples a low-res neural mask cleanly onto target dimensions (iOS Safari compatible).
  */
 function upsampleMaskToAlpha(
   mask: Uint8Array,
@@ -374,7 +434,7 @@ function upsampleMaskToAlpha(
   mh: number,
   targetW: number,
   targetH: number,
-  blurPx = 2
+  smoothRadius = 2
 ): Uint8ClampedArray {
   const small = document.createElement('canvas');
   small.width = mw;
@@ -397,9 +457,6 @@ function upsampleMaskToAlpha(
   const bCtx = big.getContext('2d')!;
   bCtx.imageSmoothingEnabled = true;
   bCtx.imageSmoothingQuality = 'high';
-  if (blurPx > 0) {
-    bCtx.filter = `blur(${blurPx}px)`;
-  }
   bCtx.drawImage(small, 0, 0, targetW, targetH);
 
   const outData = bCtx.getImageData(0, 0, targetW, targetH).data;
@@ -407,7 +464,242 @@ function upsampleMaskToAlpha(
   for (let i = 0; i < targetW * targetH; i++) {
     alpha[i] = outData[i * 4];
   }
-  return alpha;
+  return smoothRadius > 0 ? smoothAlphaMask(alpha, targetW, targetH, smoothRadius) : alpha;
+}
+
+/**
+ * Adaptive border-sampled flood-fill & color-distance matting for flat-lay / hanging garments
+ * (combined with MediaPipe DeepLab-v3 neural object segmentation when ONNX is unavailable on iOS).
+ */
+async function extractFlatLayFallback(sourceCanvas: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext('2d')!;
+  ctx.drawImage(sourceCanvas, 0, 0);
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const px = imgData.data;
+
+  // 1. Sample perimeter pixels to estimate the plain background colour & variance
+  let rSum = 0;
+  let gSum = 0;
+  let bSum = 0;
+  let count = 0;
+  const step = Math.max(1, Math.floor(Math.min(w, h) / 60));
+
+  const samplePoint = (x: number, y: number) => {
+    const o = (y * w + x) * 4;
+    rSum += px[o];
+    gSum += px[o + 1];
+    bSum += px[o + 2];
+    count++;
+  };
+  for (let x = 0; x < w; x += step) {
+    samplePoint(x, 2);
+    samplePoint(x, h - 3);
+  }
+  for (let y = 0; y < h; y += step) {
+    samplePoint(2, y);
+    samplePoint(w - 3, y);
+  }
+  const bgR = rSum / Math.max(1, count);
+  const bgG = gSum / Math.max(1, count);
+  const bgB = bSum / Math.max(1, count);
+
+  // Measure background spread on the border so tolerance adapts cleanly to shadows/folds
+  let varSum = 0;
+  const measurePoint = (x: number, y: number) => {
+    const o = (y * w + x) * 4;
+    const dr = px[o] - bgR;
+    const dg = px[o + 1] - bgG;
+    const db = px[o + 2] - bgB;
+    varSum += Math.sqrt(dr * dr + dg * dg + db * db);
+  };
+  for (let x = 0; x < w; x += step) {
+    measurePoint(x, 2);
+    measurePoint(x, h - 3);
+  }
+  for (let y = 0; y < h; y += step) {
+    measurePoint(2, y);
+    measurePoint(w - 3, y);
+  }
+  const meanBorderDev = varSum / Math.max(1, count);
+  const bgTol = Math.max(26, Math.min(68, meanBorderDev * 1.9 + 20));
+
+  // 2. Run MediaPipe DeepLab-v3 real neural object segmentation if available to protect foreground
+  let neuralFgAlpha: Uint8ClampedArray | null = null;
+  try {
+    const seg = await getObjectSegmenter();
+    const res = seg.segment(sourceCanvas);
+    if (res.categoryMask) {
+      const mw = res.categoryMask.width;
+      const mh = res.categoryMask.height;
+      const cats = res.categoryMask.getAsUint8Array();
+      const fgMask = new Uint8Array(mw * mh);
+      let fgCount = 0;
+      for (let i = 0; i < mw * mh; i++) {
+        if (cats[i] !== 0) {
+          fgMask[i] = 255;
+          fgCount++;
+        }
+      }
+      if (fgCount > mw * mh * 0.03 && fgCount < mw * mh * 0.92) {
+        neuralFgAlpha = upsampleMaskToAlpha(fgMask, mw, mh, w, h, 2);
+      }
+    }
+    res.close();
+  } catch {
+    // Continue with pure border-connected matte if DeepLab CDN is unreachable
+  }
+
+  // 3. Edge-connected flood-fill from image perimeter to remove only connected background
+  const isBg = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  let head = 0;
+  let tail = 0;
+
+  const trySeed = (x: number, y: number) => {
+    const idx = y * w + x;
+    if (isBg[idx]) return;
+    const o = idx * 4;
+    const dr = px[o] - bgR;
+    const dg = px[o + 1] - bgG;
+    const db = px[o + 2] - bgB;
+    const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+    if (dist < bgTol * 1.15) {
+      isBg[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+
+  for (let x = 0; x < w; x++) {
+    trySeed(x, 0);
+    trySeed(x, h - 1);
+  }
+  for (let y = 1; y < h - 1; y++) {
+    trySeed(0, y);
+    trySeed(w - 1, y);
+  }
+
+  while (head < tail) {
+    const cur = queue[head++];
+    const cx = cur % w;
+    const cy = (cur - cx) / w;
+    const co = cur * 4;
+    const cr = px[co];
+    const cg = px[co + 1];
+    const cb = px[co + 2];
+
+    const neighbors = [
+      cx > 0 ? cur - 1 : -1,
+      cx < w - 1 ? cur + 1 : -1,
+      cy > 0 ? cur - w : -1,
+      cy < h - 1 ? cur + w : -1,
+    ];
+    for (let k = 0; k < 4; k++) {
+      const ni = neighbors[k];
+      if (ni < 0 || isBg[ni]) continue;
+      // Protect strong neural foreground pixels
+      if (neuralFgAlpha && neuralFgAlpha[ni] > 210) continue;
+
+      const no = ni * 4;
+      const dr = px[no] - bgR;
+      const dg = px[no + 1] - bgG;
+      const db = px[no + 2] - bgB;
+      const distBg = Math.sqrt(dr * dr + dg * dg + db * db);
+
+      const ldr = px[no] - cr;
+      const ldg = px[no + 1] - cg;
+      const ldb = px[no + 2] - cb;
+      const distLocal = Math.sqrt(ldr * ldr + ldg * ldg + ldb * ldb);
+
+      if (distBg < bgTol || (distBg < bgTol * 1.45 && distLocal < 14)) {
+        isBg[ni] = 1;
+        queue[tail++] = ni;
+      }
+    }
+  }
+
+  // Convert mask to smoothly feathered alpha
+  const rawAlpha = new Uint8ClampedArray(w * h);
+  let fgPixels = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (isBg[i]) {
+      rawAlpha[i] = 0;
+    } else if (neuralFgAlpha && neuralFgAlpha[i] < 40 && meanBorderDev > 28) {
+      // On busy backgrounds, trust MediaPipe DeepLab foreground segmentation
+      rawAlpha[i] = neuralFgAlpha[i];
+      if (rawAlpha[i] > 28) fgPixels++;
+    } else {
+      rawAlpha[i] = 255;
+      fgPixels++;
+    }
+  }
+
+  // Fallback to pure neural mask if flood-fill left too little or too much
+  if (neuralFgAlpha && (fgPixels < w * h * 0.02 || fgPixels > w * h * 0.94)) {
+    for (let i = 0; i < w * h; i++) rawAlpha[i] = neuralFgAlpha[i];
+  }
+
+  const feathered = smoothAlphaMask(rawAlpha, w, h, 2);
+  for (let i = 0; i < w * h; i++) {
+    px[i * 4 + 3] = feathered[i];
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return out;
+}
+
+/**
+ * Safely attempts `@imgly/background-removal` with iOS-friendly CPU settings.
+ * Returns null instead of crashing if the mobile browser fails module/worker loading.
+ */
+async function tryOnnxBackgroundRemoval(
+  blob: Blob,
+  personDetected: boolean,
+  onProgress?: (p: ExtractionProgress) => void
+): Promise<HTMLCanvasElement | null> {
+  try {
+    const { removeBackground } = await import('@imgly/background-removal');
+    const mattedBlob = await removeBackground(blob, {
+      model: 'isnet_quint8',
+      device: 'cpu',
+      proxyToWorker: false,
+      output: {
+        format: 'image/png',
+        quality: 0.92,
+      },
+      progress: (key: string, current: number, total: number) => {
+        if (total > 0) {
+          const ratio = Math.min(1, current / total);
+          const mapped = Math.round(40 + ratio * 42);
+          const isDownload = key.includes('fetch') || key.includes('model');
+          onProgress?.({
+            stage: isDownload ? 'loading_models' : 'removing_background',
+            percent: mapped,
+            label: isDownload
+              ? 'Loading AI matting weights…'
+              : personDetected
+              ? 'Isolating visible garment boundaries…'
+              : 'Removing surrounding background…',
+          });
+        }
+      },
+    });
+
+    const mattedUrl = await fileToDataUrl(mattedBlob);
+    const mattedImg = await loadHtmlImage(mattedUrl);
+    const canvas = document.createElement('canvas');
+    canvas.width = mattedImg.naturalWidth;
+    canvas.height = mattedImg.naturalHeight;
+    canvas.getContext('2d')!.drawImage(mattedImg, 0, 0);
+    return canvas;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -489,7 +781,7 @@ function centerCropAndInspect(canvas: HTMLCanvasElement): {
   const cropH = maxY - minY + 1;
 
   const outSize = 1000;
-  const usable = outSize * 0.8; // 10% catalog breathing margin on every side
+  const usable = outSize * 0.8;
   const scale = Math.min(usable / cropW, usable / cropH);
   const drawW = Math.round(cropW * scale);
   const drawH = Math.round(cropH * scale);
@@ -521,7 +813,7 @@ function centerCropAndInspect(canvas: HTMLCanvasElement): {
 
 /**
  * Main AI Garment Extraction entry point.
- * Runs real neural segmentation to produce a centered transparent PNG garment asset.
+ * Works reliably across iOS Safari, Android Chrome, and Desktop browsers.
  */
 export async function extractGarmentFromPhoto(
   source: File | Blob | string,
@@ -529,13 +821,13 @@ export async function extractGarmentFromPhoto(
 ): Promise<ExtractionResult> {
   onProgress?.({
     stage: 'preparing',
-    percent: 8,
+    percent: 10,
     label: 'Preparing photograph…',
   });
 
   const { canvas: sourceCanvas, dataUrl: originalDataUrl, blob } = await normalizeToCanvas(
     source,
-    1100
+    960
   );
 
   // Route to external garment-segmentation API if configured
@@ -543,65 +835,49 @@ export async function extractGarmentFromPhoto(
     return extractViaExternalApi(blob, originalDataUrl, onProgress);
   }
 
-  // Step 1: Person & Clothes Multiclass Segmentation (MediaPipe)
+  // Step 1: Person & Clothes Multiclass Segmentation (MediaPipe local WASM — iOS Safari safe)
   onProgress?.({
     stage: 'segmenting_person',
-    percent: 22,
+    percent: 25,
     label: 'Detecting clothing & checking for person…',
   });
   const personAnalysis = await analyzePersonAndClothes(sourceCanvas);
-
-  // Step 2: High-resolution Foreground Matting (ONNX via @imgly/background-removal)
-  onProgress?.({
-    stage: 'removing_background',
-    percent: 38,
-    label: personAnalysis?.personDetected
-      ? 'Separating garment from person & background…'
-      : 'Isolating garment boundaries & removing background…',
-  });
-
-  const { removeBackground } = await import('@imgly/background-removal');
-  const mattedBlob = await removeBackground(blob, {
-    model: 'isnet_quint8',
-    output: {
-      format: 'image/png',
-      quality: 0.92,
-    },
-    progress: (key: string, current: number, total: number) => {
-      if (total > 0) {
-        const ratio = Math.min(1, current / total);
-        const mapped = Math.round(38 + ratio * 44);
-        const isDownload = key.includes('fetch') || key.includes('model');
-        onProgress?.({
-          stage: isDownload ? 'loading_models' : 'removing_background',
-          percent: mapped,
-          label: isDownload
-            ? 'Loading on-device AI segmentation model…'
-            : personAnalysis?.personDetected
-            ? 'Isolating visible garment boundaries…'
-            : 'Removing surrounding background…',
-        });
-      }
-    },
-  });
-
-  const mattedUrl = await fileToDataUrl(mattedBlob);
-  const mattedImg = await loadHtmlImage(mattedUrl);
-
   const w = sourceCanvas.width;
   const h = sourceCanvas.height;
+
+  // Step 2: Foreground Matting (try ONNX first, seamlessly fall back to MediaPipe on iOS/constrained browsers)
+  onProgress?.({
+    stage: 'removing_background',
+    percent: 42,
+    label: personAnalysis?.personDetected
+      ? 'Separating garment from person & background…'
+      : 'Isolating garment & removing background…',
+  });
+
+  // On iOS Safari, MediaPipe runs fast & reliably in-memory whereas large ONNX WASM can OOM or fail module imports
+  const isIOS =
+    typeof navigator !== 'undefined' &&
+    /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  let onnxCanvas: HTMLCanvasElement | null = null;
+  if (!isIOS) {
+    onnxCanvas = await tryOnnxBackgroundRemoval(
+      blob,
+      Boolean(personAnalysis?.personDetected),
+      onProgress
+    );
+  }
+
   const compositeCanvas = document.createElement('canvas');
   compositeCanvas.width = w;
   compositeCanvas.height = h;
   const compCtx = compositeCanvas.getContext('2d')!;
-  compCtx.drawImage(mattedImg, 0, 0, w, h);
 
-  let engine: ExtractionResult['engine'] = 'onnx-flatlay';
+  let engine: ExtractionResult['engine'] = 'mediapipe-flatlay';
   let notice: string | undefined;
 
-  // Step 3: If a person is wearing the garment, subtract hair/face/skin using MediaPipe's real clothes class
   if (personAnalysis && personAnalysis.personDetected && personAnalysis.clothesFound) {
-    engine = 'mediapipe+onnx';
+    // Person detected — isolate ONLY Class 4 (clothes) and remove face, hair, hands, and skin
     const clothesAlpha = upsampleMaskToAlpha(
       personAnalysis.clothesMask,
       personAnalysis.maskWidth,
@@ -619,36 +895,55 @@ export async function extractGarmentFromPhoto(
       3
     );
 
+    if (onnxCanvas) {
+      engine = 'mediapipe+onnx';
+      compCtx.drawImage(onnxCanvas, 0, 0, w, h);
+    } else {
+      engine = 'mediapipe-clothes';
+      compCtx.drawImage(sourceCanvas, 0, 0, w, h);
+    }
+
     const compData = compCtx.getImageData(0, 0, w, h);
     const px = compData.data;
 
     for (let i = 0; i < w * h; i++) {
       const o = i * 4;
-      const onnxA = px[o + 3];
+      const baseA = onnxCanvas ? px[o + 3] : 255;
       const clothA = clothesAlpha[i];
       const bodyA = bodyAlpha[i];
 
-      // Remove any face, hair, neck, arm, or hand pixels cleanly
-      if (bodyA > 85 && bodyA >= clothA) {
+      if (bodyA > 82 && bodyA >= clothA) {
         px[o + 3] = 0;
         continue;
       }
 
-      // Combine high-res ONNX boundary with MediaPipe's clothes region
-      if (clothA < 35) {
+      if (clothA < 38) {
         px[o + 3] = 0;
       } else {
-        const clothWeight = Math.min(1, (clothA - 35) / 95);
+        const clothWeight = Math.min(1, (clothA - 38) / 92);
         const bodySuppression = Math.max(0, 1 - bodyA / 110);
-        px[o + 3] = Math.round(onnxA * clothWeight * bodySuppression);
+        px[o + 3] = Math.round(baseA * clothWeight * bodySuppression);
       }
     }
 
     compCtx.putImageData(compData, 0, 0);
 
     notice = personAnalysis.partialOcclusionLikely
-      ? 'Person detected — visible clothing isolated and body parts removed. Parts hidden by arms or posture are not reconstructed; refine with Erase/Crop below or upload a flat-lay photo.'
+      ? 'Person detected — isolated visible clothing and removed body parts. Hidden areas behind hands or arms are not reconstructed; refine with Erase/Crop below or upload a flat-lay photo.'
       : 'Person detected — visible clothing isolated with face, hair, and skin removed. Review or refine edges below.';
+  } else if (onnxCanvas) {
+    engine = 'onnx-flatlay';
+    compCtx.drawImage(onnxCanvas, 0, 0, w, h);
+  } else {
+    // Flat-lay / hanging garment on iOS or when ONNX is unavailable -> MediaPipe DeepLab-v3 + adaptive border matting
+    onProgress?.({
+      stage: 'removing_background',
+      percent: 68,
+      label: 'Running mobile garment boundary isolation…',
+    });
+    engine = 'mediapipe-flatlay';
+    const flatCanvas = await extractFlatLayFallback(sourceCanvas);
+    compCtx.drawImage(flatCanvas, 0, 0, w, h);
   }
 
   onProgress?.({
