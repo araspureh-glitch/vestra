@@ -294,7 +294,7 @@ const defaultProfile = {
 type ProfileData = typeof defaultProfile;
 
 const icons = {
-  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M9 21v-7h6v7',
+  home: 'M4 10.5 12 4l8 6.5V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8.5Z M9.5 16.5c.8.8 1.6 1 2.5 1s1.7-.2 2.5-1',
   closet:
     'M9 7a3 3 0 1 1 4 2.83c-.6.2-1 .66-1 1.17v1m0 0-8.8 5A1.6 1.6 0 0 0 4 20h16a1.6 1.6 0 0 0 .8-3z',
   studio: 'm12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z',
@@ -1901,10 +1901,10 @@ export default function App() {
               )}
             </div>
 
-            {/* Liquid Frosted-Glass Floating Bottom Dock */}
+            {/* Compact 4-Circle Icon-Only Floating Pill Navigation Bar */}
             <nav
               aria-label="Main navigation"
-              className="glass-dock fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 mx-auto flex w-[calc(100%-24px)] max-w-[400px] items-center justify-center gap-1 rounded-full p-1 sm:absolute sm:bottom-4 sm:max-w-[380px]"
+              className="fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 mx-auto flex w-max items-center justify-center gap-1.5 rounded-full border border-white/95 bg-white/90 p-1.5 shadow-[0_14px_34px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-4"
             >
               {pages.map((entry, index) => {
                 const isActive = page === entry && !showLook;
@@ -1915,14 +1915,15 @@ export default function App() {
                     onClick={() => go(entry)}
                     aria-current={isActive ? 'page' : undefined}
                     aria-label={entry}
-                    className={`flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] font-semibold leading-tight transition-all ${
+                    title={entry}
+                    className={`grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full transition-all duration-200 active:scale-95 ${
                       isActive
-                        ? 'glass-dark text-white'
-                        : 'bg-white/40 text-[#555565] hover:bg-white/80 hover:text-ink'
+                        ? 'bg-black text-white shadow-sm'
+                        : 'bg-[#f4f4f6] text-[#6d707a] hover:bg-[#ebebee] hover:text-ink'
                     }`}
                   >
-                    <Icon name={navIcons[index]} size={18} />
-                    <span>{dockLabels[index]}</span>
+                    <Icon name={navIcons[index]} size={21} />
+                    <span className="sr-only">{dockLabels[index]}</span>
                   </button>
                 );
               })}
