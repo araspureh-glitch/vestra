@@ -1240,15 +1240,6 @@ export default function App() {
               <OnboardingUploadScreen
                 initialPhotos={onboardingDraft}
                 onComplete={completePhotoUpload}
-                onBack={() => {
-                  setStage('app');
-                  try {
-                    sessionStorage.setItem('vestra-entered', '1');
-                  } catch {
-                    // ignore
-                  }
-                }}
-                backLabel="Back to VESTRA"
               />
             </div>
           </div>

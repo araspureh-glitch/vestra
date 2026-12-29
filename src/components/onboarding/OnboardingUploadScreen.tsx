@@ -7,8 +7,6 @@ export type OnboardingPhotos = [string | null, string | null, string | null];
 interface OnboardingUploadScreenProps {
   initialPhotos?: OnboardingPhotos;
   onComplete: (photos: [string, string, string]) => void;
-  onBack?: () => void;
-  backLabel?: string;
 }
 
 const media = `${import.meta.env.BASE_URL}wardrobe/`;
@@ -39,8 +37,6 @@ const SLOT_META = [
 export function OnboardingUploadScreen({
   initialPhotos = [null, null, null],
   onComplete,
-  onBack,
-  backLabel = 'Back to VESTRA',
 }: OnboardingUploadScreenProps) {
   const [photos, setPhotos] = useState<OnboardingPhotos>(initialPhotos);
   const [readingSlot, setReadingSlot] = useState<number | null>(null);
@@ -286,23 +282,13 @@ export function OnboardingUploadScreen({
     >
       {/* Scrollable Body */}
       <div className="relative z-10 flex-1 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-6 no-scrollbar sm:overflow-y-auto sm:overscroll-contain sm:pt-2">
-        {/* Top Brand Bar with वestra logo + Back to VESTRA pill */}
+        {/* Top Brand Bar with वestra logo */}
         <header className="flex items-center justify-between border-b border-black/[0.06] pb-3.5">
           <img
             src={`${media}vestra-logo.png`}
             alt="वestra"
             className="h-[26px] w-auto select-none object-contain"
           />
-
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="inline-flex min-h-9 items-center rounded-full bg-white px-4 py-1.5 text-[12px] font-semibold text-[#171717] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#FAF9F6]"
-            >
-              {backLabel}
-            </button>
-          )}
         </header>
 
         {/* Hero Pill Badge + Bold Heading + Supporting Text */}
