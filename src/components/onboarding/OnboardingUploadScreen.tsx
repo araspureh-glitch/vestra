@@ -11,22 +11,36 @@ interface OnboardingUploadScreenProps {
   backLabel?: string;
 }
 
+const media = `${import.meta.env.BASE_URL}wardrobe/`;
+
 const SLOT_META = [
-  { label: 'Photo 01', hint: 'Lead portrait' },
-  { label: 'Photo 02', hint: 'Second frame' },
-  { label: 'Photo 03', hint: 'Final frame' },
+  {
+    label: 'Photo 01',
+    bgClass: 'bg-[#D4B591]',
+    pillLabel: false,
+  },
+  {
+    label: 'Photo 02',
+    bgClass: 'bg-[#CFD6DA]',
+    pillLabel: true,
+  },
+  {
+    label: 'Photo 03',
+    bgClass: 'bg-[#B4D4D6]',
+    pillLabel: false,
+  },
 ] as const;
 
 /**
  * Screen One — Personalise Your VESTRA
- * Lets users upload 3 untouched personal photos from their device gallery
- * to generate their personalised fashion-magazine reveal.
+ * Clean editorial 3-slot photo upload screen with colour-blocked cards,
+ * untouched photo previews, replace/remove controls, and the वestra logo.
  */
 export function OnboardingUploadScreen({
   initialPhotos = [null, null, null],
   onComplete,
   onBack,
-  backLabel = 'Back',
+  backLabel = 'Back to VESTRA',
 }: OnboardingUploadScreenProps) {
   const [photos, setPhotos] = useState<OnboardingPhotos>(initialPhotos);
   const [readingSlot, setReadingSlot] = useState<number | null>(null);
@@ -98,11 +112,7 @@ export function OnboardingUploadScreen({
     return (
       <div
         key={meta.label}
-        className={`flex flex-col overflow-hidden rounded-[22px] transition-all duration-300 ${
-          photo
-            ? 'border border-ink/15 bg-white shadow-[0_10px_28px_-16px_rgba(23,23,23,0.16)]'
-            : 'border border-dashed border-ink/20 bg-[#FAF9F6]/90 hover:border-ink/40 hover:bg-white'
-        }`}
+        className="flex flex-col overflow-hidden rounded-[24px] border border-black/[0.06] bg-white shadow-[0_8px_24px_-14px_rgba(23,23,23,0.12)] transition-all duration-300"
       >
         <input
           ref={inputRefs[index]}
@@ -113,11 +123,11 @@ export function OnboardingUploadScreen({
           onChange={(e) => handleFileChange(index, e)}
         />
 
-        {/* Visual Frame Area */}
+        {/* Upper Visual Card Area */}
         {photo ? (
           <div
             className={`relative w-full overflow-hidden bg-stone/60 ${
-              isHero ? 'aspect-[16/10]' : 'aspect-[4/5]'
+              isHero ? 'aspect-[16/10.5]' : 'aspect-[4/4.5]'
             }`}
           >
             <SmartImage
@@ -125,84 +135,101 @@ export function OnboardingUploadScreen({
               alt={`${meta.label} preview`}
               className="animate-photo-reveal h-full w-full object-cover object-[center_20%]"
             />
+            <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/92 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm backdrop-blur-md">
+              {meta.label}
+            </span>
           </div>
         ) : (
           <button
             type="button"
             disabled={isReading}
             onClick={() => triggerPicker(index)}
-            className={`group flex w-full flex-col items-center justify-center gap-2.5 px-3 text-center transition-colors ${
-              isHero ? 'aspect-[16/10]' : 'aspect-[4/5]'
-            }`}
+            className={`group relative flex w-full flex-col justify-between p-3.5 text-left transition-opacity active:opacity-95 ${
+              meta.bgClass
+            } ${isHero ? 'aspect-[16/10.5]' : 'aspect-[4/4.5]'}`}
           >
-            <span className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink/75 shadow-[0_4px_12px_-6px_rgba(23,23,23,0.14)] transition-transform duration-300 group-hover:scale-105 group-hover:text-ink">
-              {isReading ? (
-                <span className="h-4 w-4 animate-spin rounded-full border-[1.5px] border-ink/20 border-t-ink" />
+            {/* Card Top Row: Slot label + white circular '+' icon */}
+            <div className="flex w-full items-start justify-between gap-2">
+              {meta.pillLabel ? (
+                <span className="inline-flex items-center rounded-full bg-white px-3 py-1 text-[12px] font-semibold text-[#171717] shadow-[0_2px_8px_-4px_rgba(0,0,0,0.12)]">
+                  {meta.label}
+                </span>
               ) : (
-                <svg
-                  aria-hidden="true"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
+                <span className="pt-1 pl-0.5 text-[13px] font-semibold text-[#171717]">
+                  {meta.label}
+                </span>
               )}
-            </span>
-            <div className="space-y-0.5">
-              <p className="text-[12px] font-semibold tracking-tight text-ink">
-                {isReading ? 'Opening photo…' : meta.label}
-              </p>
-              <p className="text-[11px] text-muted">
-                {isReading ? 'Preserving original' : 'Choose from gallery'}
-              </p>
+
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#171717] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.14)] transition-transform duration-200 group-hover:scale-105">
+                {isReading ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-[1.7px] border-ink/20 border-t-ink" />
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                )}
+              </span>
+            </div>
+
+            {/* Card Bottom-Left: Solid Black 'Choose from gallery' Pill */}
+            <div className="pt-4">
+              <span
+                className={`inline-flex items-center bg-[#0E0E10] text-white shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] transition-transform duration-200 group-hover:scale-[1.02] ${
+                  isHero
+                    ? 'rounded-full px-4 py-2 text-[12.5px] font-semibold'
+                    : 'rounded-[18px] px-3.5 py-2 text-[11.5px] font-semibold leading-[1.25]'
+                }`}
+              >
+                {isReading ? 'Opening photo…' : 'Choose from gallery'}
+              </span>
             </div>
           </button>
         )}
 
-        {/* Slot Footer Bar — cleanly separates slot status and Replace/Remove from the image */}
-        <div
-          className={`flex items-center justify-between gap-2 border-t px-3 py-2 ${
-            photo ? 'border-line bg-white' : 'border-ink/10 bg-[#F7F6F2]/70'
-          }`}
-        >
+        {/* Crisp White Footer Bar */}
+        <div className="flex items-center justify-between gap-2 bg-white px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
             {photo ? (
-              <span
-                aria-hidden="true"
-                className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-ink text-white"
-              >
-                <svg
-                  width="10"
-                  height="10"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              <>
+                <span
+                  aria-hidden="true"
+                  className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-[#0E0E10] text-white"
                 >
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-              </span>
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                <span className="truncate text-[12px] font-semibold text-[#171717]">
+                  Added
+                </span>
+              </>
             ) : (
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full border border-ink/30"
-              />
-            )}
-            <span className="truncate text-[11px] font-semibold tracking-[0.02em] text-ink">
-              {meta.label}
-            </span>
-            {!photo && (
-              <span className="hidden text-[10px] text-muted min-[380px]:inline">
-                · Empty
-              </span>
+              <>
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full border-[1.4px] border-[#8b8d94]"
+                />
+                <span className="truncate text-[12px] text-[#6d6f78]">Empty</span>
+              </>
             )}
           </div>
 
@@ -212,7 +239,7 @@ export function OnboardingUploadScreen({
                 type="button"
                 onClick={() => triggerPicker(index)}
                 aria-label={`Replace ${meta.label}`}
-                className="rounded-full border border-line bg-bg px-2.5 py-1 text-[10.5px] font-semibold text-ink transition-colors hover:border-ink/30 hover:bg-stone/70"
+                className="rounded-full bg-[#F3F3F5] px-2.5 py-1 text-[11px] font-semibold text-[#171717] transition-colors hover:bg-[#E7E7EB]"
               >
                 Replace
               </button>
@@ -220,8 +247,8 @@ export function OnboardingUploadScreen({
                 type="button"
                 onClick={() => handleRemove(index)}
                 aria-label={`Remove ${meta.label}`}
-                className="grid h-6 w-6 place-items-center rounded-full text-muted transition-colors hover:bg-stone/80 hover:text-ink"
                 title={`Remove ${meta.label}`}
+                className="grid h-6 w-6 place-items-center rounded-full text-[#6d6f78] transition-colors hover:bg-[#F3F3F5] hover:text-[#171717]"
               >
                 <svg
                   aria-hidden="true"
@@ -230,7 +257,7 @@ export function OnboardingUploadScreen({
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="1.9"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
@@ -242,7 +269,7 @@ export function OnboardingUploadScreen({
             <button
               type="button"
               onClick={() => triggerPicker(index)}
-              className="text-[10.5px] font-semibold text-editorial-accent underline-offset-2 hover:text-ink hover:underline"
+              className="text-[12.5px] font-bold text-[#171717] transition-opacity hover:opacity-70"
             >
               Add
             </button>
@@ -255,80 +282,66 @@ export function OnboardingUploadScreen({
   return (
     <section
       aria-label="Personalise Your VESTRA"
-      className="animate-editorial-in relative flex min-h-dvh w-full flex-col bg-bg text-ink sm:h-full sm:min-h-0"
+      className="animate-editorial-in relative flex min-h-dvh w-full flex-col bg-[#F5F5F6] text-[#151520] sm:h-full sm:min-h-0"
     >
-      {/* Subtle warm editorial backdrop glow */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -right-16 -top-12 h-56 w-56 rounded-full bg-[#e6dccb]/45 blur-3xl" />
-        <div className="absolute -left-20 bottom-16 h-60 w-60 rounded-full bg-[#ded6c9]/35 blur-3xl" />
-      </div>
+      {/* Scrollable Body */}
+      <div className="relative z-10 flex-1 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-6 no-scrollbar sm:overflow-y-auto sm:overscroll-contain sm:pt-2">
+        {/* Top Brand Bar with वestra logo + Back to VESTRA pill */}
+        <header className="flex items-center justify-between border-b border-black/[0.06] pb-3.5">
+          <img
+            src={`${media}vestra-logo.png`}
+            alt="वestra"
+            className="h-[26px] w-auto select-none object-contain"
+          />
 
-      {/* Scrollable Editorial Body */}
-      <div className="relative z-10 flex-1 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-6 no-scrollbar sm:overflow-y-auto sm:overscroll-contain sm:pt-3">
-        {/* Top Masthead Bar */}
-        <header className="flex items-center justify-between border-b border-line pb-3.5">
-          {onBack ? (
+          {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-ink"
+              className="inline-flex min-h-9 items-center rounded-full border border-black/[0.05] bg-white px-4 py-1.5 text-[12px] font-semibold text-[#171717] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.08)] transition-colors hover:bg-[#FAF9F6]"
             >
-              <svg
-                aria-hidden="true"
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-              <span>{backLabel}</span>
+              {backLabel}
             </button>
-          ) : (
-            <span className="text-[11px] font-bold tracking-[0.26em] text-ink">VESTRA</span>
           )}
-          <span className="font-magazine text-[13px] italic text-muted">
-            Wear Your <span className="not-italic font-medium text-ink">अंदाज़</span>.
-          </span>
         </header>
 
-        {/* Editorial Heading */}
-        <div className="animate-type-in mt-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-editorial-accent">
-            Personal Edition
-          </p>
-          <h1 className="mt-2 font-magazine text-[clamp(2.15rem,9vw,2.6rem)] font-medium leading-[1.06] tracking-[-0.02em] text-ink">
-            Let&apos;s make this personal.
+        {/* Hero Pill Badge + Bold Heading + Supporting Text */}
+        <div className="animate-type-in mt-5">
+          <span className="inline-flex items-center rounded-full bg-[#0E0E10] px-4 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white">
+            PERSONAL EDITION
+          </span>
+
+          <h1 className="mt-3.5 text-[clamp(2.1rem,9.5vw,2.45rem)] font-bold leading-[1.06] tracking-[-0.045em] text-[#151520]">
+            Let&apos;s make this
+            <br />
+            personal.
           </h1>
-          <p className="mt-2.5 max-w-[30ch] text-[13.5px] leading-relaxed text-muted">
+
+          <p className="mt-3 max-w-[32ch] text-[13.5px] leading-[1.55] text-[#6d6f78]">
             Three pictures. A little personality. Your own{' '}
-            <span className="font-medium text-ink">अंदाज़</span>.
+            <span className="font-medium text-[#151520]">अंदाज़</span>.
           </p>
         </div>
 
-        {/* Completion Progress Strip */}
+        {/* 3-Dash Progress Row */}
         <div className="mt-5 flex items-center justify-between gap-3">
-          <div className="flex flex-1 items-center gap-1.5" aria-hidden="true">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
             {[0, 1, 2].map((idx) => (
               <span
                 key={idx}
-                className={`h-[3px] flex-1 rounded-full transition-colors duration-300 ${
-                  photos[idx] ? 'bg-ink' : 'bg-ink/12'
+                className={`h-[3.5px] w-4 rounded-full transition-colors duration-300 ${
+                  photos[idx] ? 'bg-[#0E0E10]' : 'bg-[#C8CAD0]'
                 }`}
               />
             ))}
           </div>
-          <span className="shrink-0 text-[11px] font-medium text-muted">
+          <span className="text-[12.5px] font-medium text-[#151520]">
             {completedCount} of 3 selected
           </span>
         </div>
 
-        {/* Three Photo Upload Slots — all visible on the same screen */}
-        <div className="mt-4 grid gap-3">
+        {/* Three Editorial Photo Upload Cards */}
+        <div className="mt-3.5 grid gap-3">
           {renderSlot(0, true)}
           <div className="grid grid-cols-2 gap-3">
             {renderSlot(1, false)}
@@ -344,22 +357,18 @@ export function OnboardingUploadScreen({
             {error}
           </p>
         )}
-
-        <p className="mt-3.5 text-center text-[11px] leading-relaxed text-muted">
-          Your original photographs are preserved untouched — no filters or edits applied.
-        </p>
       </div>
 
       {/* Sticky Bottom Action Bar */}
-      <div className="sticky bottom-0 z-20 border-t border-line/80 bg-bg/92 px-5 pt-3.5 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.75rem))] backdrop-blur-md sm:relative">
+      <div className="sticky bottom-0 z-20 border-t border-black/[0.06] bg-[#F5F5F6]/92 px-4 pt-3 pb-[max(1.2rem,calc(env(safe-area-inset-bottom)+0.75rem))] backdrop-blur-md sm:relative">
         <button
           type="button"
           disabled={!allUploaded || readingSlot !== null}
           onClick={handleCreateMagazine}
           className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-all duration-200 ${
             allUploaded && readingSlot === null
-              ? 'glass-dark text-white hover:bg-black active:scale-[0.985]'
-              : 'cursor-not-allowed border border-line bg-stone/80 text-muted/75'
+              ? 'bg-[#0E0E10] text-white shadow-[0_10px_24px_-10px_rgba(0,0,0,0.45)] hover:bg-black active:scale-[0.985]'
+              : 'cursor-not-allowed bg-[#E5E5E8] text-[#8E9098]'
           }`}
         >
           <span>Create my magazine</span>
@@ -370,19 +379,13 @@ export function OnboardingUploadScreen({
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.7"
+            strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
             <path d="M5 12h14m-6-6 6 6-6 6" />
           </svg>
         </button>
-        {!allUploaded && (
-          <p className="mt-2 text-center text-[11px] text-muted">
-            Add {3 - completedCount} more {3 - completedCount === 1 ? 'photo' : 'photos'} to
-            continue
-          </p>
-        )}
       </div>
     </section>
   );

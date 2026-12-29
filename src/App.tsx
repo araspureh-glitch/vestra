@@ -1257,14 +1257,21 @@ export default function App() {
         {stage === 'splash' ? (
           <WelcomeScreen onStart={startOnboarding} />
         ) : stage === 'upload' ? (
-          <div className="flex min-h-dvh w-full flex-col bg-bg sm:h-full sm:min-h-0">
+          <div className="flex min-h-dvh w-full flex-col bg-[#F5F5F6] sm:h-full sm:min-h-0">
             <StatusBar />
             <div className="flex-1 sm:min-h-0">
               <OnboardingUploadScreen
                 initialPhotos={onboardingDraft}
                 onComplete={completePhotoUpload}
-                onBack={uploadFromProfile ? () => setStage('app') : undefined}
-                backLabel="Back to Profile"
+                onBack={() => {
+                  setStage('app');
+                  try {
+                    sessionStorage.setItem('vestra-entered', '1');
+                  } catch {
+                    // ignore
+                  }
+                }}
+                backLabel="Back to VESTRA"
               />
             </div>
           </div>
