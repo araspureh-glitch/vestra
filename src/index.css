@@ -226,3 +226,111 @@
 .animate-splash-logo {
   animation: splashLogoSweep 1.55s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
+
+/* Bottom Navigation Micro-Animations */
+@keyframes navHomeBounce {
+  0% {
+    transform: scale(0.84) translateY(2px);
+  }
+  45% {
+    transform: scale(1.16) translateY(-2.5px);
+  }
+  75% {
+    transform: scale(0.96) translateY(0.5px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes navHangerSwing {
+  0% {
+    transform: rotate(0deg) scale(0.9);
+  }
+  25% {
+    transform: rotate(-16deg) scale(1.12);
+  }
+  55% {
+    transform: rotate(11deg) scale(1.04);
+  }
+  80% {
+    transform: rotate(-5deg) scale(1);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes navStarSparkle {
+  0% {
+    transform: rotate(-45deg) scale(0.76);
+  }
+  55% {
+    transform: rotate(98deg) scale(1.18);
+  }
+  82% {
+    transform: rotate(86deg) scale(0.97);
+  }
+  100% {
+    transform: rotate(90deg) scale(1);
+  }
+}
+
+@keyframes navProfilePop {
+  0% {
+    transform: scale(0.84) translateY(2.5px);
+  }
+  50% {
+    transform: scale(1.15) translateY(-2px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes navRingPulse {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-nav-home {
+  animation: navHomeBounce 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-nav-closet {
+  transform-origin: 50% 22%;
+  animation: navHangerSwing 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-nav-studio {
+  animation: navStarSparkle 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-nav-profile {
+  animation: navProfilePop 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-nav-ring {
+  animation: navRingPulse 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-tab-in {
+  animation: tabEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

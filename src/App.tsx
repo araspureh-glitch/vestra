@@ -774,6 +774,7 @@ export default function App() {
   const [onboardingDraft, setOnboardingDraft] = useState<OnboardingPhotos>([null, null, null]);
   const [uploadFromProfile, setUploadFromProfile] = useState(false);
   const [page, setPage] = useState<Page>('Home');
+  const [navPulse, setNavPulse] = useState(0);
   const [notice, setNotice] = useState('');
 
   const storageError = () =>
@@ -1019,6 +1020,7 @@ export default function App() {
 
   function go(next: Page) {
     setPage(next);
+    setNavPulse((n) => n + 1);
     setShowLook(false);
     scrollArea.current?.scrollTo({ top: 0, behavior: 'smooth' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1356,7 +1358,7 @@ export default function App() {
                     </div>
                   </header>
 
-                  <main className="px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
+                  <main key={page} className="animate-tab-in px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
                     {/* HOME SCREEN */}
                     {page === 'Home' && (
                       <>
@@ -2108,32 +2110,73 @@ export default function App() {
               )}
             </div>
 
-            {/* Compact 4-Circle Icon-Only Floating Pill Navigation Bar */}
+            {/* Compact 4-Circle Icon-Only Floating Pill Navigation Bar with Spring Sliding Pill & Icon Micro-Animations */}
             <nav
               aria-label="Main navigation"
-              className="fixed inset-x-0 bottom-[max(6px,calc(env(safe-area-inset-bottom)*0.4))] z-30 mx-auto flex w-max items-center justify-center gap-1.5 rounded-full border border-white/95 bg-white/90 p-1.5 shadow-[0_14px_34px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-2.5"
+              className="fixed inset-x-0 bottom-[max(6px,calc(env(safe-area-inset-bottom)*0.4))] z-30 mx-auto w-max rounded-full border border-white/95 bg-white/90 p-1.5 shadow-[0_14px_34px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-2.5"
             >
-              {pages.map((entry, index) => {
-                const isActive = page === entry && !showLook;
-                return (
-                  <button
-                    key={entry}
-                    type="button"
-                    onClick={() => go(entry)}
-                    aria-current={isActive ? 'page' : undefined}
-                    aria-label={entry}
-                    title={entry}
-                    className={`grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full transition-all duration-200 active:scale-95 ${
-                      isActive
-                        ? 'bg-black text-white shadow-sm'
-                        : 'bg-[#f4f4f6] text-[#6d707a] hover:bg-[#ebebee] hover:text-ink'
-                    }`}
-                  >
-                    <Icon name={navIcons[index]} size={21} />
-                    <span className="sr-only">{dockLabels[index]}</span>
-                  </button>
-                );
-              })}
+              <div className="relative flex items-center justify-center gap-1.5">
+                {/* Soft inactive circle wells underneath */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 flex items-center gap-1.5">
+                  {pages.map((entry) => (
+                    <span
+                      key={entry}
+                      className="h-[54px] w-[54px] shrink-0 rounded-full bg-[#f4f4f6]"
+                    />
+                  ))}
+                </div>
+
+                {/* Spring-animated sliding black indicator pill */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    transform: `translateX(${Math.max(0, pages.indexOf(page)) * 60}px) scale(${
+                      showLook ? 0.72 : 1
+                    })`,
+                  }}
+                  className={`pointer-events-none absolute left-0 top-0 z-10 h-[54px] w-[54px] rounded-full bg-black shadow-[0_8px_18px_-6px_rgba(0,0,0,0.42)] transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(0.34,1.38,0.64,1)] ${
+                    showLook ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
+                  {navPulse > 0 && !showLook && (
+                    <span
+                      key={navPulse}
+                      className="animate-nav-ring absolute inset-0 rounded-full border-2 border-white/45"
+                    />
+                  )}
+                </span>
+
+                {pages.map((entry, index) => {
+                  const isActive = page === entry && !showLook;
+                  const iconAnimClass = [
+                    'animate-nav-home',
+                    'animate-nav-closet',
+                    'animate-nav-studio',
+                    'animate-nav-profile',
+                  ][index];
+                  return (
+                    <button
+                      key={entry}
+                      type="button"
+                      onClick={() => go(entry)}
+                      aria-current={isActive ? 'page' : undefined}
+                      aria-label={entry}
+                      title={entry}
+                      className={`relative z-20 grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full transition-[color,transform] duration-200 active:scale-[0.88] ${
+                        isActive ? 'text-white' : 'text-[#6d707a] hover:text-ink'
+                      }`}
+                    >
+                      <span
+                        key={isActive ? `${entry}-${navPulse}` : entry}
+                        className={`inline-flex ${isActive && navPulse > 0 ? iconAnimClass : ''}`}
+                      >
+                        <Icon name={navIcons[index]} size={21} />
+                      </span>
+                      <span className="sr-only">{dockLabels[index]}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </nav>
 
             {/* Frosted Toast Notice */}
