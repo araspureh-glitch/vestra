@@ -1297,11 +1297,11 @@ export default function App() {
                     {/* HOME SCREEN */}
                     {page === 'Home' && (
                       <>
-                        <section className="pt-4 pb-4">
+                        <section className="pt-2 pb-4">
                           <h1
                             ref={homeHeading}
                             tabIndex={-1}
-                            className="text-[clamp(2.15rem,10.2vw,2.7rem)] font-bold leading-[1.04] tracking-[-0.055em] text-[#1d1927] outline-none"
+                            className="text-[clamp(2.05rem,9.6vw,2.6rem)] font-bold leading-[1.03] tracking-[-0.055em] text-[#1d1927] outline-none"
                           >
                             Exclusive
                             <br />
@@ -1309,13 +1309,13 @@ export default function App() {
                           </h1>
 
                           {/* Frosted Glass Filter Pills (single clean horizontal row on all phone widths) */}
-                          <div className="-mx-4 mt-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
+                          <div className="-mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
                             {['All', 'Sweater', 'Linen', 'Monochrome'].map((filter) => (
                               <button
                                 key={filter}
                                 type="button"
                                 aria-pressed={editFilter === filter}
-                                className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-medium transition-all min-[380px]:text-sm ${
+                                className={`min-h-9 shrink-0 rounded-full px-3.5 text-xs font-medium transition-all min-[380px]:text-sm ${
                                   editFilter === filter
                                     ? 'glass-dark text-white'
                                     : 'glass-pill text-muted hover:text-ink'
@@ -1334,8 +1334,8 @@ export default function App() {
                             ))}
                           </div>
 
-                          {/* Signature 3-Card Fanned Editorial Deck (fluid width/height for 360px–430px phones) */}
-                          <div className="relative isolate mx-auto mt-3 h-[clamp(240px,68vw,286px)] w-full max-w-[360px]">
+                          {/* Signature 3-Card Fanned Editorial Deck (fluid width/height so CTAs sit cleanly above bottom nav) */}
+                          <div className="relative isolate mx-auto mt-2 h-[clamp(218px,58vw,258px)] w-full max-w-[348px]">
                             {edits.map((edit, index) => {
                               const position =
                                 index === activeEdit
@@ -1413,7 +1413,7 @@ export default function App() {
                           </div>
 
                           {/* Primary Action Row */}
-                          <div className="mt-4 grid grid-cols-2 gap-2.5">
+                          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                             <button
                               type="button"
                               className={`${light} px-3 text-[13px]`}
@@ -1904,7 +1904,7 @@ export default function App() {
             {/* Compact 4-Circle Icon-Only Floating Pill Navigation Bar */}
             <nav
               aria-label="Main navigation"
-              className="fixed inset-x-0 bottom-[max(6px,calc(env(safe-area-inset-bottom)*0.4))] z-30 mx-auto flex w-max items-center justify-center gap-1.5 rounded-full border border-white/95 bg-white/90 p-1.5 shadow-[0_14px_34px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-2.5"
+              className="fixed inset-x-0 bottom-1.5 z-30 mx-auto flex w-max items-center justify-center gap-1.5 rounded-full border border-white/95 bg-white/92 p-1 shadow-[0_12px_30px_-10px_rgba(23,23,23,0.16)] backdrop-blur-2xl sm:absolute sm:bottom-2"
             >
               {pages.map((entry, index) => {
                 const isActive = page === entry && !showLook;
@@ -1916,13 +1916,13 @@ export default function App() {
                     aria-current={isActive ? 'page' : undefined}
                     aria-label={entry}
                     title={entry}
-                    className={`grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full transition-all duration-200 active:scale-95 ${
+                    className={`grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full transition-all duration-200 active:scale-95 ${
                       isActive
                         ? 'bg-black text-white shadow-sm'
                         : 'bg-[#f4f4f6] text-[#6d707a] hover:bg-[#ebebee] hover:text-ink'
                     }`}
                   >
-                    <Icon name={navIcons[index]} size={21} />
+                    <Icon name={navIcons[index]} size={20} />
                     <span className="sr-only">{dockLabels[index]}</span>
                   </button>
                 );
