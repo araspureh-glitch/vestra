@@ -679,11 +679,6 @@ function ItemCard({
             alt={item.name}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
           />
-          {item.source === 'user' && (
-            <span className="absolute left-2 top-2 rounded-full border border-white/75 bg-white/75 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-ink backdrop-blur-md">
-              Yours
-            </span>
-          )}
         </div>
         <div className="px-1.5 pt-2.5">
           <h3 className="truncate text-[13px] font-semibold text-ink">{item.name}</h3>
