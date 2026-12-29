@@ -294,7 +294,7 @@ export const GarmentEditorView: React.FC<GarmentEditorViewProps> = ({
       )}
 
       {/* Interactive Preview Canvas */}
-      <div className="relative mx-auto aspect-square w-full max-w-[310px] overflow-hidden rounded-[26px] border border-white/85 shadow-sm">
+      <div className="relative mx-auto aspect-square w-full max-w-[min(310px,78vw)] overflow-hidden rounded-[26px] border border-white/85 shadow-sm">
         <canvas
           ref={displayCanvasRef}
           width={CANVAS_SIZE}

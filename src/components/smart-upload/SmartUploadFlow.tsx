@@ -418,7 +418,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Oversized Ivory Shirt"
-              className="min-h-12 w-full rounded-2xl border border-white/80 bg-white/80 px-4 text-sm text-ink outline-none focus:border-ink/60 focus:bg-white"
+              className="min-h-12 w-full rounded-2xl border border-white/80 bg-white/80 px-4 text-[16px] sm:text-sm text-ink outline-none focus:border-ink/60 focus:bg-white"
             />
           </label>
 
@@ -491,7 +491,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
               value={brand}
               onChange={(e) => setBrand(e.target.value)}
               placeholder="e.g. COS, Uniqlo, Nike"
-              className="min-h-12 w-full rounded-2xl border border-white/80 bg-white/80 px-4 text-sm text-ink outline-none focus:border-ink/60 focus:bg-white"
+              className="min-h-12 w-full rounded-2xl border border-white/80 bg-white/80 px-4 text-[16px] sm:text-sm text-ink outline-none focus:border-ink/60 focus:bg-white"
             />
           </label>
 
@@ -504,7 +504,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Fit, fabric, or favourite pairings"
-              className="w-full rounded-2xl border border-white/80 bg-white/80 px-4 py-3 text-sm text-ink outline-none focus:border-ink/60 focus:bg-white"
+              className="w-full rounded-2xl border border-white/80 bg-white/80 px-4 py-3 text-[16px] sm:text-sm text-ink outline-none focus:border-ink/60 focus:bg-white"
             />
           </label>
 

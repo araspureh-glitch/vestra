@@ -351,7 +351,7 @@ const light = `${button} glass-pill text-ink hover:bg-white/85`;
 const iconButton =
   'grid h-10 w-10 shrink-0 place-items-center rounded-full glass-pill text-ink transition-all hover:bg-white/90 active:scale-95';
 const inputStyle =
-  'min-h-12 w-full rounded-2xl border border-white/80 bg-white/75 px-4 text-sm text-ink backdrop-blur-md outline-none transition-colors focus:border-ink/60 focus:bg-white';
+  'min-h-12 w-full rounded-2xl border border-white/80 bg-white/75 px-4 text-[16px] sm:text-sm text-ink backdrop-blur-md outline-none transition-colors focus:border-ink/60 focus:bg-white';
 const overline = 'text-[11px] font-semibold uppercase tracking-[0.18em] text-muted';
 
 function useLocal<T>(key: string, initial: T, onError?: () => void) {
@@ -451,24 +451,24 @@ function WelcomeScreen({ onStart }: { onStart: () => void }) {
       <StatusBar lightText />
 
       {/* Frosted pill tag */}
-      <div className="relative z-10 mx-auto mt-4 sm:mt-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3.5 py-1 text-[11px] font-medium tracking-[0.14em] uppercase text-white backdrop-blur-xl">
+      <div className="relative z-10 mx-auto mt-[max(1.25rem,env(safe-area-inset-top))] sm:mt-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-3.5 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-white backdrop-blur-xl sm:text-[11px]">
           Your Wardrobe · Your Identity
         </span>
       </div>
 
       {/* Editorial VESTRA Wordmark */}
       <div
-        className="pointer-events-none relative z-10 mt-6 text-center text-[78px] font-bold leading-[0.88] tracking-[0.12em] text-white/90 drop-shadow-[0_6px_24px_rgba(0,0,0,0.35)] select-none"
+        className="pointer-events-none relative z-10 mt-5 text-center text-[clamp(3.15rem,16vw,4.75rem)] font-bold leading-[0.88] tracking-[0.12em] text-white/90 drop-shadow-[0_6px_24px_rgba(0,0,0,0.35)] select-none"
         aria-hidden="true"
       >
         VESTRA
       </div>
 
       {/* Bottom Liquid-Glass Card & Get Started CTA */}
-      <div className="relative z-10 mt-auto px-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <div className="rounded-[32px] border border-white/30 bg-white/15 p-5 backdrop-blur-2xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.45)]">
-          <p className="mb-5 text-[28px] font-bold leading-[1.12] tracking-[-0.045em] text-white">
+      <div className="relative z-10 mt-auto px-4 pb-[max(1.75rem,calc(env(safe-area-inset-bottom)+1rem))] sm:px-5">
+        <div className="rounded-[30px] border border-white/30 bg-white/15 p-5 backdrop-blur-2xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.45)]">
+          <p className="mb-5 text-[clamp(1.45rem,6.5vw,1.75rem)] font-bold leading-[1.12] tracking-[-0.045em] text-white">
             Upgrade your <em className="font-normal italic text-white/90">style game</em> with
             VESTRA.
           </p>
@@ -517,24 +517,24 @@ function LookDetail({
     >
       {/* Upper Editorial Studio Backdrop */}
       <div
-        className="relative isolate h-[325px] shrink-0 overflow-hidden"
+        className="relative isolate h-[clamp(285px,44dvh,380px)] shrink-0 overflow-hidden"
         style={{
           background: `linear-gradient(180deg, ${edit.tone}55 0%, #f7f6f2 100%)`,
         }}
       >
-        <div className="absolute inset-x-4 top-3 z-10 flex items-center justify-between">
+        <div className="absolute inset-x-4 top-[max(0.75rem,env(safe-area-inset-top))] z-10 flex items-center justify-between">
           <button
             type="button"
-            className={iconButton}
+            className={`${iconButton} h-11 w-11`}
             onClick={onBack}
             aria-label="Back to collections"
           >
-            <Icon name="back" size={17} />
+            <Icon name="back" size={18} />
           </button>
           {heroItem && (
             <button
               type="button"
-              className={`${iconButton} ${heroItem.favorite ? 'text-[#c70828]' : ''}`}
+              className={`${iconButton} h-11 w-11 ${heroItem.favorite ? 'text-[#c70828]' : ''}`}
               onClick={onToggleHeroFav}
               aria-pressed={heroItem.favorite}
               aria-label={`${heroItem.favorite ? 'Unfavourite' : 'Favourite'} ${heroItem.name}`}
@@ -562,7 +562,7 @@ function LookDetail({
       </div>
 
       {/* Frosted Glass Sheet Panel */}
-      <div className="glass-sheet relative -mt-6 flex flex-1 flex-col rounded-t-[38px] px-4 pt-4 pb-28">
+      <div className="glass-sheet relative -mt-6 flex flex-1 flex-col rounded-t-[36px] px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
         <div className="glass-surface flex items-center gap-3 rounded-[30px] p-2">
           <SmartImage
             src={heroItem?.image ?? `${media}${edit.image}`}
@@ -746,7 +746,7 @@ function SheetModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-sheet animate-modal-up max-h-[88%] w-full overflow-y-auto rounded-t-[34px] px-5 pt-3.5 pb-7 text-ink no-scrollbar"
+        className="glass-sheet animate-modal-up max-h-[90dvh] w-full overflow-y-auto rounded-t-[32px] px-4 pt-3.5 pb-[max(1.75rem,calc(env(safe-area-inset-bottom)+1rem))] text-ink no-scrollbar sm:max-h-[88%] sm:px-5"
       >
         <div className="mx-auto mb-3.5 h-1 w-10 rounded-full bg-ink/15" />
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -1013,16 +1013,19 @@ export default function App() {
     setPage(next);
     setShowLook(false);
     scrollArea.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function openLook() {
     setShowLook(true);
     scrollArea.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function backToCollections() {
     setShowLook(false);
     scrollArea.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     requestAnimationFrame(() => homeHeading.current?.focus({ preventScroll: true }));
   }
 
@@ -1210,11 +1213,11 @@ export default function App() {
   const dockLabels = ['Home', 'Closet', 'Studio', 'Profile'];
 
   return (
-    <div className="min-h-dvh w-full sm:flex sm:h-dvh sm:items-center sm:justify-center sm:overflow-hidden sm:p-5">
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-[412px] flex-col overflow-hidden bg-bg text-ink sm:h-[852px] sm:min-h-0 sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-[48px] sm:border-[6px] sm:border-[#1c1c1e] sm:shadow-phone">
+    <div className="min-h-screen min-h-dvh w-full sm:flex sm:h-dvh sm:items-center sm:justify-center sm:overflow-hidden sm:p-5">
+      <div className="relative mx-auto flex min-h-screen min-h-dvh w-full flex-col overflow-x-clip bg-bg text-ink sm:h-[852px] sm:min-h-0 sm:max-h-[calc(100dvh-2.5rem)] sm:max-w-[412px] sm:overflow-hidden sm:rounded-[48px] sm:border-[6px] sm:border-[#1c1c1e] sm:shadow-phone">
         {/* Soft Warm Alabaster Ambient Light Orbs (makes frosted glass genuinely luminous!) */}
         {entered && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden sm:absolute">
             <div className="absolute -right-14 -top-10 h-60 w-60 rounded-full bg-[#dfd1be]/55 blur-3xl" />
             <div className="absolute -left-16 top-[36%] h-64 w-64 rounded-full bg-[#c9d6da]/45 blur-3xl" />
             <div className="absolute bottom-20 right-[-30px] h-56 w-56 rounded-full bg-[#d9cebe]/50 blur-3xl" />
@@ -1229,7 +1232,7 @@ export default function App() {
 
             <div
               ref={scrollArea}
-              className="relative z-10 flex-1 overflow-y-auto overscroll-contain no-scrollbar"
+              className="relative z-10 flex-1 sm:overflow-y-auto sm:overscroll-contain no-scrollbar"
             >
               {showLook ? (
                 <LookDetail
@@ -1247,7 +1250,7 @@ export default function App() {
               ) : (
                 <>
                   {/* Sticky Translucent Frosted Glass Header */}
-                  <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-3 border-b border-white/60 bg-[#f7f6f2]/65 px-4 py-2.5 backdrop-blur-xl">
+                  <header className="sticky top-0 z-20 flex min-h-14 items-center justify-between gap-2.5 border-b border-white/60 bg-[#f7f6f2]/75 px-4 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl sm:pt-2.5">
                     <button
                       type="button"
                       onClick={() => go('Profile')}
@@ -1290,7 +1293,7 @@ export default function App() {
                     </div>
                   </header>
 
-                  <main className="px-4 pb-28">
+                  <main className="px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
                     {/* HOME SCREEN */}
                     {page === 'Home' && (
                       <>
@@ -1298,21 +1301,21 @@ export default function App() {
                           <h1
                             ref={homeHeading}
                             tabIndex={-1}
-                            className="text-[42px] font-bold leading-[1.04] tracking-[-0.055em] text-[#1d1927] outline-none"
+                            className="text-[clamp(2.15rem,10.2vw,2.7rem)] font-bold leading-[1.04] tracking-[-0.055em] text-[#1d1927] outline-none"
                           >
                             Exclusive
                             <br />
                             Collections
                           </h1>
 
-                          {/* Frosted Glass Filter Pills */}
-                          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                          {/* Frosted Glass Filter Pills (single clean horizontal row on all phone widths) */}
+                          <div className="-mx-4 mt-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 no-scrollbar">
                             {['All', 'Sweater', 'Linen', 'Monochrome'].map((filter) => (
                               <button
                                 key={filter}
                                 type="button"
                                 aria-pressed={editFilter === filter}
-                                className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-medium transition-all ${
+                                className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-medium transition-all min-[380px]:text-sm ${
                                   editFilter === filter
                                     ? 'glass-dark text-white'
                                     : 'glass-pill text-muted hover:text-ink'
@@ -1331,8 +1334,8 @@ export default function App() {
                             ))}
                           </div>
 
-                          {/* Signature 3-Card Fanned Editorial Deck with Frosted Glass Accents */}
-                          <div className="relative isolate mx-auto mt-2.5 h-[274px] w-full max-w-[356px]">
+                          {/* Signature 3-Card Fanned Editorial Deck (fluid width/height for 360px–430px phones) */}
+                          <div className="relative isolate mx-auto mt-3 h-[clamp(240px,68vw,286px)] w-full max-w-[360px]">
                             {edits.map((edit, index) => {
                               const position =
                                 index === activeEdit
@@ -1714,7 +1717,7 @@ export default function App() {
                             </p>
 
                             {selectedDraft.some(Boolean) ? (
-                              <div className="mx-auto mt-3.5 grid auto-rows-[88px] grid-cols-3 gap-2">
+                              <div className="mx-auto mt-3.5 grid auto-rows-[clamp(74px,21vw,94px)] grid-cols-3 gap-2">
                                 {[0, 1, 2, 3, 4].map((index) => {
                                   const item = selectedDraft[index];
                                   const placement = [
@@ -1901,7 +1904,7 @@ export default function App() {
             {/* Liquid Frosted-Glass Floating Bottom Dock */}
             <nav
               aria-label="Main navigation"
-              className="glass-dock fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-30 mx-auto flex w-[calc(100%-24px)] max-w-[380px] items-center justify-center gap-1 rounded-full p-1 sm:absolute sm:bottom-4"
+              className="glass-dock fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 mx-auto flex w-[calc(100%-24px)] max-w-[400px] items-center justify-center gap-1 rounded-full p-1 sm:absolute sm:bottom-4 sm:max-w-[380px]"
             >
               {pages.map((entry, index) => {
                 const isActive = page === entry && !showLook;
@@ -1912,7 +1915,7 @@ export default function App() {
                     onClick={() => go(entry)}
                     aria-current={isActive ? 'page' : undefined}
                     aria-label={entry}
-                    className={`flex h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 text-[11px] font-semibold leading-tight transition-all ${
+                    className={`flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1.5 text-[11px] font-semibold leading-tight transition-all ${
                       isActive
                         ? 'glass-dark text-white'
                         : 'bg-white/40 text-[#555565] hover:bg-white/80 hover:text-ink'
@@ -1929,7 +1932,7 @@ export default function App() {
             {notice && (
               <div
                 role="status"
-                className="glass-dark animate-fade-in fixed bottom-20 left-1/2 z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full px-4 py-2.5 text-xs font-medium text-white sm:absolute"
+                className="glass-dark animate-fade-in fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-40 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full px-4 py-2.5 text-xs font-medium text-white sm:absolute sm:bottom-20"
               >
                 {notice}
               </div>
