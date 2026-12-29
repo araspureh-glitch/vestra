@@ -1334,8 +1334,8 @@ export default function App() {
                             ))}
                           </div>
 
-                          {/* Signature 3-Card Fanned Editorial Deck — exact locked vertical rectangle proportions on every phone */}
-                          <div className="relative isolate mx-auto mt-3 aspect-[1.08] w-full max-w-[360px]">
+                          {/* Signature 3-Card Fanned Editorial Deck — 25% smaller while preserving vertical rectangle proportions */}
+                          <div className="relative isolate mx-auto mt-3 aspect-[1.08] w-[76%] max-w-[274px]">
                             {edits.map((edit, index) => {
                               const position =
                                 index === activeEdit
@@ -1359,11 +1359,11 @@ export default function App() {
                                     }
                                   }}
                                   style={{ backgroundColor: edit.tone }}
-                                  className={`group absolute overflow-hidden rounded-[22px] text-left text-white transition-[transform,left,top,box-shadow] duration-500 ${
+                                  className={`group absolute overflow-hidden rounded-[20px] text-left text-white transition-[transform,left,top,box-shadow] duration-500 ${
                                     position === 2
-                                      ? 'top-[20%] left-[48%] z-[3] h-[78%] w-[48%] rotate-[6deg] shadow-[0_18px_36px_-12px_rgba(23,23,23,0.28)]'
+                                      ? 'top-[20%] left-[48%] z-[3] h-[78%] w-[48%] rotate-[6deg] shadow-[0_16px_32px_-12px_rgba(23,23,23,0.28)]'
                                       : position === 1
-                                      ? 'top-[3%] left-[25%] z-[2] h-[82%] w-[48%] -rotate-[10deg] shadow-[0_12px_24px_-12px_rgba(23,23,23,0.16)]'
+                                      ? 'top-[3%] left-[25%] z-[2] h-[82%] w-[48%] -rotate-[10deg] shadow-[0_10px_22px_-10px_rgba(23,23,23,0.16)]'
                                       : 'top-[21%] left-[10%] z-[1] h-[76%] w-[46%] -rotate-[32deg]'
                                   }`}
                                 >
@@ -1378,18 +1378,18 @@ export default function App() {
                                   />
 
                                   {/* Subtle top scrim for clean direct text without any glass box or stroke */}
-                                  <div className="pointer-events-none absolute inset-x-0 top-0 z-[2] bg-gradient-to-b from-black/55 via-black/20 to-transparent px-3 pt-2.5 pb-6">
-                                    <p className="truncate text-[13px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                                  <div className="pointer-events-none absolute inset-x-0 top-0 z-[2] bg-gradient-to-b from-black/55 via-black/20 to-transparent px-2.5 pt-2 pb-5">
+                                    <p className="truncate text-[11.5px] font-bold leading-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
                                       {edit.name}
                                     </p>
-                                    <p className="mt-0.5 truncate text-[10px] font-medium leading-tight text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                                    <p className="mt-0.5 truncate text-[9.5px] font-medium leading-tight text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
                                       {edit.label}
                                     </p>
                                   </div>
 
                                   {position === 2 && (
-                                    <span className="absolute bottom-2.5 right-2.5 z-[2] grid h-9 w-9 place-items-center rounded-full bg-black/50 text-white backdrop-blur-md">
-                                      <Icon name="diagonal" size={16} />
+                                    <span className="absolute bottom-2 right-2 z-[2] grid h-8 w-8 place-items-center rounded-full bg-black/50 text-white backdrop-blur-md">
+                                      <Icon name="diagonal" size={14} />
                                     </span>
                                   )}
                                 </button>
