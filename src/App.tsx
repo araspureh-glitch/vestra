@@ -10,7 +10,11 @@ import {
   OnboardingAboutYouScreen,
   type AboutYouPreferences,
 } from './components/onboarding/OnboardingAboutYouScreen';
-import { processImageFile, saveUploadedImage } from './utils/imageStorage';
+import {
+  processImageFile,
+  saveOriginalImageFile,
+  saveUploadedImage,
+} from './utils/imageStorage';
 
 const media = `${import.meta.env.BASE_URL}wardrobe/`;
 const categories = ['Tops', 'Bottoms', 'Outerwear', 'Shoes', 'Accessories'] as const;
@@ -135,6 +139,7 @@ const defaultProfile = {
 };
 
 type ProfileData = typeof defaultProfile & {
+  customAvatar?: boolean;
   magazinePhotos?: [string, string, string];
   stylePreferences?: string[];
   favoriteColors?: string[];
@@ -807,6 +812,7 @@ export default function App() {
 
   const scrollArea = useRef<HTMLDivElement>(null);
   const homeHeading = useRef<HTMLHeadingElement>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const [category, setCategory] = useState<Category | 'All'>('All');
   const [query, setQuery] = useState('');
@@ -909,7 +915,11 @@ export default function App() {
 
   function completePhotoUpload(photos: [string, string, string]) {
     setOnboardingDraft(photos);
-    setProfile((prev) => ({ ...prev, magazinePhotos: photos }));
+    setProfile((prev) => ({
+      ...prev,
+      magazinePhotos: photos,
+      avatar: prev.customAvatar ? prev.avatar : photos[0],
+    }));
     setStage('magazine');
   }
 
@@ -919,7 +929,11 @@ export default function App() {
         ? [onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]
         : profile.magazinePhotos;
     if (finalPhotos) {
-      setProfile((prev) => ({ ...prev, magazinePhotos: finalPhotos }));
+      setProfile((prev) => ({
+        ...prev,
+        magazinePhotos: finalPhotos,
+        avatar: prev.customAvatar ? prev.avatar : finalPhotos[0],
+      }));
     }
     if (uploadFromProfile) {
       setUploadFromProfile(false);
@@ -937,7 +951,7 @@ export default function App() {
     setProfile((prev) => ({
       ...prev,
       ...(finalPhotos ? { magazinePhotos: finalPhotos } : {}),
-      avatar: prev.avatar || finalPhotos?.[0] || '',
+      avatar: prev.customAvatar ? prev.avatar : finalPhotos?.[0] ?? prev.avatar,
       name: prefs.name,
       style: prefs.styles.length ? prefs.styles.join(', ') : '',
       colors: prefs.colors.length ? prefs.colors.join(', ') : '',
@@ -956,6 +970,23 @@ export default function App() {
       sessionStorage.setItem('vestra-entered', '1');
     } catch {
       // ignore
+    }
+  }
+
+  async function handleAvatarUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setNotice('Please select a valid image file.');
+      return;
+    }
+    try {
+      const { idbRef } = await saveOriginalImageFile(file);
+      setProfile((prev) => ({ ...prev, avatar: idbRef, customAvatar: true }));
+      setNotice('Profile photo updated.');
+    } catch {
+      setNotice('Could not open that photo. Please try another image.');
     }
   }
 
@@ -1900,13 +1931,31 @@ export default function App() {
                         />
 
                         <section className="glass-surface grid gap-4 rounded-[28px] p-5">
+                          <input
+                            ref={avatarInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            aria-label="Upload profile photo"
+                            onChange={handleAvatarUpload}
+                          />
                           <div className="flex items-center gap-4">
-                            <UserAvatar
-                              src={profile.avatar || profile.magazinePhotos?.[0]}
-                              name={profile.name}
-                              className="h-20 w-20 border-2 border-white shadow-sm"
-                              textClass="text-2xl"
-                            />
+                            <button
+                              type="button"
+                              onClick={() => avatarInputRef.current?.click()}
+                              aria-label="Change profile photo"
+                              className="group relative shrink-0 rounded-full focus-visible:outline-none"
+                            >
+                              <UserAvatar
+                                src={profile.avatar || profile.magazinePhotos?.[0]}
+                                name={profile.name}
+                                className="h-20 w-20 border-2 border-white shadow-sm transition-opacity group-hover:opacity-90"
+                                textClass="text-2xl"
+                              />
+                              <span className="absolute bottom-0 right-0 grid h-7 w-7 place-items-center rounded-full border-2 border-white bg-[#171717] text-white shadow-sm transition-transform group-hover:scale-105">
+                                <Icon name="camera" size={13} />
+                              </span>
+                            </button>
                             <div className="min-w-0">
                               <h3 className="truncate font-editorial text-2xl font-bold tracking-[-0.03em]">
                                 {profile.name}
@@ -1914,6 +1963,13 @@ export default function App() {
                               <p className="mt-1 text-xs leading-relaxed text-muted">
                                 {profile.style || 'No style preferences added'}
                               </p>
+                              <button
+                                type="button"
+                                onClick={() => avatarInputRef.current?.click()}
+                                className="mt-1.5 text-[11px] font-semibold text-ink underline-offset-2 hover:underline"
+                              >
+                                Change photo
+                              </button>
                             </div>
                           </div>
 
@@ -2407,6 +2463,60 @@ export default function App() {
 
             {dialog?.type === 'settings' && (
               <SheetModal title="Profile & Wardrobe" close={() => setDialog(null)}>
+                <div className="mb-4 flex items-center gap-3.5 rounded-2xl bg-white/70 p-3">
+                  <UserAvatar
+                    src={profile.avatar || profile.magazinePhotos?.[0]}
+                    name={profile.name}
+                    className="h-14 w-14 border border-white shadow-sm"
+                    textClass="text-lg"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-ink">Profile Photo</p>
+                    <p className="mt-0.5 text-[11px] text-muted">
+                      Auto-selected from onboarding or choose your own.
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => avatarInputRef.current?.click()}
+                        className="rounded-full bg-[#171717] px-3 py-1 text-[11px] font-semibold text-white hover:bg-black"
+                      >
+                        Choose from gallery
+                      </button>
+                      {profile.magazinePhotos && (
+                        <div className="flex items-center gap-1">
+                          {profile.magazinePhotos.map((photoRef, idx) => (
+                            <button
+                              key={`${photoRef}-${idx}`}
+                              type="button"
+                              aria-label={`Use onboarding photo 0${idx + 1} as profile photo`}
+                              onClick={() => {
+                                setProfile((prev) => ({
+                                  ...prev,
+                                  avatar: photoRef,
+                                  customAvatar: true,
+                                }));
+                                setNotice('Profile photo updated.');
+                              }}
+                              className={`h-7 w-7 overflow-hidden rounded-full border-2 transition-transform hover:scale-105 ${
+                                (profile.avatar || profile.magazinePhotos?.[0]) === photoRef
+                                  ? 'border-ink'
+                                  : 'border-white'
+                              }`}
+                            >
+                              <SmartImage
+                                src={photoRef}
+                                alt=""
+                                className="h-full w-full object-cover object-[center_20%]"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 <form
                   className="grid gap-4"
                   onSubmit={(event) => {
