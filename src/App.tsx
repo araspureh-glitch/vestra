@@ -1287,17 +1287,12 @@ export default function App() {
           onboardingDraft[0] &&
           onboardingDraft[1] &&
           onboardingDraft[2] ? (
-          <div className="flex min-h-dvh w-full flex-col bg-bg sm:h-full sm:min-h-0">
-            <StatusBar />
-            <div className="flex-1 sm:min-h-0">
-              <PersonalisedMagazineReveal
-                photos={[onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]}
-                userName={profile.name}
-                onEnterVestra={enterVestraFromMagazine}
-                onEditPhotos={() => setStage('upload')}
-              />
-            </div>
-          </div>
+          <PersonalisedMagazineReveal
+            photos={[onboardingDraft[0], onboardingDraft[1], onboardingDraft[2]]}
+            onEnterVestra={enterVestraFromMagazine}
+            onEditPhotos={() => setStage('upload')}
+            statusBar={<StatusBar lightText />}
+          />
         ) : (
           <>
             <StatusBar />
