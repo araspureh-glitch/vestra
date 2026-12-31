@@ -385,6 +385,7 @@ function LookDetail({
   onToggleHeroFav,
   onStyleLook,
   onInspectItem,
+  onDetectClothes,
 }: {
   edit: (typeof edits)[number];
   heroItem?: Item;
@@ -394,6 +395,7 @@ function LookDetail({
   onToggleHeroFav: () => void;
   onStyleLook: () => void;
   onInspectItem: (id: string) => void;
+  onDetectClothes?: () => void;
 }) {
   return (
     <section
@@ -505,9 +507,16 @@ function LookDetail({
           </div>
         )}
 
-        <button type="button" className={`${dark} mt-auto w-full`} onClick={onStyleLook}>
-          Style This Look
-        </button>
+        <div className="mt-auto grid gap-2">
+          {onDetectClothes && (
+            <button type="button" className={`${light} w-full`} onClick={onDetectClothes}>
+              <Icon name="studio" size={16} /> Detect Clothes from This Photo
+            </button>
+          )}
+          <button type="button" className={`${dark} w-full`} onClick={onStyleLook}>
+            Style This Look
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -821,7 +830,8 @@ export default function App() {
   const [onlyMine, setOnlyMine] = useState(false);
 
   const [dialog, setDialog] = useState<
-    | { type: 'upload' | 'settings' | 'save' | 'updates' }
+    | { type: 'upload'; scanPhotoRef?: string }
+    | { type: 'settings' | 'save' | 'updates' }
     | { type: 'detail' | 'edit' | 'remove'; id: string }
     | { type: 'picker'; index: number }
     | null
@@ -1311,6 +1321,12 @@ export default function App() {
                   }}
                   onStyleLook={() => loadOutfit(active.items)}
                   onInspectItem={(id) => setDialog({ type: 'detail', id })}
+                  onDetectClothes={
+                    hasPersonalEdits &&
+                    (active.image.startsWith('idb://') || active.image.startsWith('data:'))
+                      ? () => setDialog({ type: 'upload', scanPhotoRef: active.image })
+                      : undefined
+                  }
                 />
               ) : (
                 <>
@@ -2080,6 +2096,13 @@ export default function App() {
                                   Update Photos
                                 </button>
                               </div>
+                              <button
+                                type="button"
+                                onClick={() => setDialog({ type: 'upload' })}
+                                className={`${light} mt-2 min-h-10 w-full px-3 text-xs`}
+                              >
+                                <Icon name="studio" size={14} /> Detect Clothes from Photos
+                              </button>
                             </>
                           ) : (
                             <div className="mt-3">
@@ -2193,11 +2216,23 @@ export default function App() {
             {dialog?.type === 'upload' && (
               <SheetModal title="Add Clothes" close={() => setDialog(null)}>
                 <SmartUploadFlow
+                  onboardingPhotos={profile.magazinePhotos}
+                  initialScanPhotoRef={dialog.scanPhotoRef}
                   onSaveItem={(newItem) => {
                     setItems((list) => [newItem, ...list]);
                     setDialog(null);
                     openCloset(newItem.category, false, false);
                     setNotice(`Saved "${newItem.name}" to My Closet.`);
+                  }}
+                  onSaveItems={(newItems) => {
+                    setItems((list) => [...newItems, ...list]);
+                    setDialog(null);
+                    openCloset('All', false, true);
+                    setNotice(
+                      `Saved ${newItems.length} detected ${
+                        newItems.length === 1 ? 'piece' : 'pieces'
+                      } to My Closet.`
+                    );
                   }}
                 />
               </SheetModal>

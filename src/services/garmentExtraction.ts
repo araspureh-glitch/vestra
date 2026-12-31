@@ -147,7 +147,7 @@ function fileToDataUrl(file: Blob): Promise<string> {
  * Normalizes any uploaded/captured image into a clean working canvas (<= 960px for smooth mobile RAM)
  * while preserving original colour, orientation, and proportions.
  */
-async function normalizeToCanvas(
+export async function normalizeToCanvas(
   source: File | Blob | string,
   maxDim = 960
 ): Promise<{ canvas: HTMLCanvasElement; dataUrl: string; blob: Blob }> {
@@ -261,7 +261,7 @@ async function extractViaExternalApi(
   };
 }
 
-interface PersonSegmentationAnalysis {
+export interface PersonSegmentationAnalysis {
   personDetected: boolean;
   clothesFound: boolean;
   partialOcclusionLikely: boolean;
@@ -277,7 +277,7 @@ interface PersonSegmentationAnalysis {
  * Runs Google MediaPipe's real multiclass selfie segmenter to detect whether a person
  * is wearing clothing and compute separate Clothes vs Hair/Face/Body-Skin masks.
  */
-async function analyzePersonAndClothes(
+export async function analyzePersonAndClothes(
   sourceCanvas: HTMLCanvasElement
 ): Promise<PersonSegmentationAnalysis | null> {
   try {
@@ -428,7 +428,7 @@ function smoothAlphaMask(
 /**
  * Upsamples a low-res neural mask cleanly onto target dimensions (iOS Safari compatible).
  */
-function upsampleMaskToAlpha(
+export function upsampleMaskToAlpha(
   mask: Uint8Array,
   mw: number,
   mh: number,
@@ -471,7 +471,9 @@ function upsampleMaskToAlpha(
  * Adaptive border-sampled flood-fill & color-distance matting for flat-lay / hanging garments
  * (combined with MediaPipe DeepLab-v3 neural object segmentation when ONNX is unavailable on iOS).
  */
-async function extractFlatLayFallback(sourceCanvas: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+export async function extractFlatLayFallback(
+  sourceCanvas: HTMLCanvasElement
+): Promise<HTMLCanvasElement> {
   const w = sourceCanvas.width;
   const h = sourceCanvas.height;
   const out = document.createElement('canvas');
@@ -705,7 +707,7 @@ async function tryOnnxBackgroundRemoval(
 /**
  * Maps an RGB garment color to the closest curated VESTRA colour swatch.
  */
-function matchNearestPaletteColor(r: number, g: number, b: number): DetectedColor {
+export function matchNearestPaletteColor(r: number, g: number, b: number): DetectedColor {
   let best = GARMENT_COLOR_PALETTE[2];
   let bestDist = Infinity;
   for (const swatch of GARMENT_COLOR_PALETTE) {
@@ -729,7 +731,7 @@ function matchNearestPaletteColor(r: number, g: number, b: number): DetectedColo
  * Tightly crops around opaque garment pixels, centers onto a clean 1000x1000
  * transparent PNG canvas with catalog margins, and detects dominant colour.
  */
-function centerCropAndInspect(canvas: HTMLCanvasElement): {
+export function centerCropAndInspect(canvas: HTMLCanvasElement): {
   centeredDataUrl: string;
   dominantColor: DetectedColor;
 } {

@@ -1,4 +1,4 @@
-import React, { useRef, useState, type FormEvent } from 'react';
+import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   Camera,
@@ -6,16 +6,26 @@ import {
   Image as ImageIcon,
   PenLine,
   Shirt,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import {
   DetectedColor,
   ExtractionProgress,
-  ExtractionResult,
   GARMENT_COLOR_PALETTE,
-  extractGarmentFromPhoto,
 } from '../../services/garmentExtraction';
-import { processImageFile, saveUploadedImage } from '../../utils/imageStorage';
+import {
+  DetectedClothingPiece,
+  OutfitDetectionResult,
+  classifyQuickPhoto,
+  detectClothesFromPhoto,
+} from '../../services/garmentDetection';
+import {
+  loadUploadedImage,
+  processImageFile,
+  saveUploadedImage,
+} from '../../utils/imageStorage';
+import { SmartImage } from '../SmartImage';
 import { CameraCaptureView } from './CameraCaptureView';
 import { GarmentEditorView, PreviewBgMode } from './GarmentEditorView';
 
@@ -46,38 +56,40 @@ export interface SmartUploadedGarment {
 
 interface SmartUploadFlowProps {
   onSaveItem: (item: SmartUploadedGarment) => void;
+  onSaveItems?: (items: SmartUploadedGarment[]) => void;
+  onboardingPhotos?: [string, string, string];
+  initialScanPhotoRef?: string | null;
 }
 
-type FlowStep = 'choose' | 'camera' | 'processing' | 'error' | 'edit' | 'details';
+type FlowStep =
+  | 'choose'
+  | 'camera'
+  | 'processing'
+  | 'error'
+  | 'detected-multi'
+  | 'edit'
+  | 'details';
 
-function guessCategoryFromName(filename: string): SmartUploadCategory {
-  const lower = filename.toLowerCase();
-  if (/(jacket|coat|blazer|hoodie|cardigan|bomber|trench|overshirt)/.test(lower))
-    return 'Outerwear';
-  if (/(pant|trouser|jean|chino|short|skirt|denim)/.test(lower)) return 'Bottoms';
-  if (/(shoe|sneaker|loafer|boot|heel|sandal|flat|derby)/.test(lower)) return 'Shoes';
-  if (/(watch|bag|tote|belt|sunglass|glass|scarf|hat|cap)/.test(lower)) return 'Accessories';
-  return 'Tops';
+interface EditableDetectedPiece extends DetectedClothingPiece {
+  selected: boolean;
+  bgMode: PreviewBgMode;
 }
 
-function cleanFileTitle(filename: string): string {
-  return filename
-    .replace(/\.[^.]+$/, '')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\b\w/g, (l) => l.toUpperCase());
-}
-
-export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) => {
+export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
+  onSaveItem,
+  onSaveItems,
+  onboardingPhotos,
+  initialScanPhotoRef,
+}) => {
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const directGalleryInputRef = useRef<HTMLInputElement>(null);
+  const autoScanTriggered = useRef(false);
 
   const [step, setStep] = useState<FlowStep>('choose');
   const [lastInputMode, setLastInputMode] = useState<'camera' | 'gallery' | 'manual'>('gallery');
 
-  // Extraction state
-  const [sourceBlob, setSourceBlob] = useState<Blob | null>(null);
+  // Detection & extraction state
+  const [sourceInput, setSourceInput] = useState<Blob | string | null>(null);
   const [sourcePreviewUrl, setSourcePreviewUrl] = useState<string>('');
   const [progress, setProgress] = useState<ExtractionProgress>({
     stage: 'preparing',
@@ -85,12 +97,18 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
     label: 'Preparing photograph…',
   });
   const [extractionError, setExtractionError] = useState('');
-  const [extractionResult, setExtractionResult] = useState<ExtractionResult | null>(null);
+  const [detectionResult, setDetectionResult] = useState<OutfitDetectionResult | null>(null);
 
-  // Final confirmed image for Save step
+  // Multi-piece outfit detection state
+  const [multiPieces, setMultiPieces] = useState<EditableDetectedPiece[]>([]);
+  const [editingMultiId, setEditingMultiId] = useState<string | null>(null);
+
+  // Single-item confirmed image for Save step
   const [finalImageDataUrl, setFinalImageDataUrl] = useState<string>('');
   const [originalImageDataUrl, setOriginalImageDataUrl] = useState<string>('');
   const [finalBgMode, setFinalBgMode] = useState<PreviewBgMode>('beige');
+  const [detectedBadge, setDetectedBadge] = useState<string>('');
+  const [quickClassifying, setQuickClassifying] = useState(false);
 
   // Save to My Closet metadata fields
   const [name, setName] = useState('');
@@ -100,32 +118,70 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const runExtraction = async (blob: Blob, previewUrl: string, suggestedName?: string) => {
-    setSourceBlob(blob);
+  const runDetection = async (input: Blob | string, previewUrl: string) => {
+    setSourceInput(input);
     setSourcePreviewUrl(previewUrl);
     setExtractionError('');
+    setEditingMultiId(null);
     setStep('processing');
 
-    if (suggestedName && !name) {
-      setName(cleanFileTitle(suggestedName));
-      setCategory(guessCategoryFromName(suggestedName));
-    }
-
     try {
-      const result = await extractGarmentFromPhoto(blob, (p) => setProgress(p));
-      setExtractionResult(result);
+      const result = await detectClothesFromPhoto(input, (p) => setProgress(p));
+      setDetectionResult(result);
       setOriginalImageDataUrl(result.originalDataUrl);
-      setSelectedColor(result.dominantColor);
-      setStep('edit');
+
+      if (result.pieces.length >= 2) {
+        setMultiPieces(
+          result.pieces.map((p) => ({
+            ...p,
+            selected: true,
+            bgMode: 'beige' as PreviewBgMode,
+          }))
+        );
+        setStep('detected-multi');
+      } else if (result.pieces.length === 1) {
+        const piece = result.pieces[0];
+        setName(piece.name);
+        setCategory(piece.category);
+        setSelectedColor(piece.dominantColor);
+        setDetectedBadge(
+          piece.confidence === 'low'
+            ? `Suggested: ${piece.garmentType} · ${piece.dominantColor.name}`
+            : `Auto-detected: ${piece.garmentType} · ${piece.dominantColor.name}`
+        );
+        setStep('edit');
+      } else {
+        throw new Error('No clear clothing item could be detected in this photograph.');
+      }
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Unable to extract clothing from this photograph.';
+          : 'Unable to detect clothing from this photograph.';
       setExtractionError(msg);
       setStep('error');
     }
   };
+
+  // Scan an onboarding or saved `idb://` photo directly
+  const scanSavedPhotoRef = async (photoRef: string) => {
+    setLastInputMode('gallery');
+    const resolved = await loadUploadedImage(photoRef);
+    if (!resolved) {
+      setExtractionError('Could not load the saved photograph.');
+      setStep('error');
+      return;
+    }
+    runDetection(resolved, resolved);
+  };
+
+  useEffect(() => {
+    if (initialScanPhotoRef && !autoScanTriggered.current) {
+      autoScanTriggered.current = true;
+      scanSavedPhotoRef(initialScanPhotoRef);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialScanPhotoRef]);
 
   const handleGallerySelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -137,7 +193,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
     }
     setLastInputMode('gallery');
     const url = URL.createObjectURL(file);
-    runExtraction(file, url, file.name);
+    runDetection(file, url);
     e.target.value = '';
   };
 
@@ -153,10 +209,21 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
       setFinalImageDataUrl(processed);
       setOriginalImageDataUrl(processed);
       setFinalBgMode('beige');
-      setExtractionResult(null);
-      if (!name.trim()) {
-        setName(cleanFileTitle(file.name));
-        setCategory(guessCategoryFromName(file.name));
+      setDetectionResult(null);
+      setDetectedBadge('');
+
+      // Run fast on-device classification so name, category, and colour auto-fill from the photo
+      setQuickClassifying(true);
+      try {
+        const match = await classifyQuickPhoto(file);
+        setName(match.name);
+        setCategory(match.category);
+        setSelectedColor(match.dominantColor);
+        setDetectedBadge(`Auto-detected: ${match.garmentType} · ${match.dominantColor.name}`);
+      } catch {
+        // Leave fields editable if classifier cannot run offline
+      } finally {
+        setQuickClassifying(false);
       }
     } catch {
       // Keep current form state if file cannot be decoded
@@ -166,16 +233,24 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
   };
 
   const handleUseOriginalFallback = async () => {
-    if (!sourceBlob) return;
+    if (!sourceInput) return;
     try {
-      const file =
-        sourceBlob instanceof File
-          ? sourceBlob
-          : new File([sourceBlob], 'garment.jpg', { type: sourceBlob.type || 'image/jpeg' });
-      const dataUrl = await processImageFile(file, 900);
+      let dataUrl: string;
+      if (typeof sourceInput === 'string') {
+        dataUrl = sourceInput;
+      } else {
+        const file =
+          sourceInput instanceof File
+            ? sourceInput
+            : new File([sourceInput], 'garment.jpg', {
+                type: sourceInput.type || 'image/jpeg',
+              });
+        dataUrl = await processImageFile(file, 900);
+      }
       setFinalImageDataUrl(dataUrl);
       setOriginalImageDataUrl(dataUrl);
       setFinalBgMode('beige');
+      setDetectionResult(null);
       setStep('details');
     } catch {
       setStep('choose');
@@ -213,6 +288,49 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
     }
   };
 
+  const handleSaveMultiPieces = async () => {
+    const chosen = multiPieces.filter((p) => p.selected && p.name.trim());
+    if (!chosen.length) return;
+    setSaving(true);
+    try {
+      const savedOriginalRef = originalImageDataUrl
+        ? await saveUploadedImage(originalImageDataUrl)
+        : undefined;
+
+      const created: SmartUploadedGarment[] = [];
+      for (const piece of chosen) {
+        const savedProcessedRef = await saveUploadedImage(piece.processedDataUrl);
+        created.push({
+          id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: piece.name.trim(),
+          category: piece.category,
+          image: savedProcessedRef,
+          originalImage: savedOriginalRef,
+          color: piece.dominantColor.name,
+          colorHex: piece.dominantColor.hex,
+          notes: `Auto-detected ${piece.garmentType.toLowerCase()} from outfit photo.`,
+          favorite: false,
+          source: 'user',
+          extractedBg: piece.bgMode,
+        });
+      }
+
+      if (onSaveItems) {
+        onSaveItems(created);
+      } else {
+        for (const item of created) onSaveItem(item);
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const activeSinglePiece = detectionResult?.pieces[0];
+  const activeMultiEditPiece = editingMultiId
+    ? multiPieces.find((p) => p.id === editingMultiId)
+    : undefined;
+  const selectedMultiCount = multiPieces.filter((p) => p.selected && p.name.trim()).length;
+
   return (
     <div className="grid gap-4">
       <input
@@ -234,8 +352,8 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
       {step === 'choose' && (
         <div className="grid gap-2.5">
           <p className="text-xs leading-relaxed text-muted">
-            Capture or select a clothing photograph to automatically isolate the garment, or
-            add an item manually.
+            Upload a single piece or a full outfit photo — VESTRA automatically detects the
+            clothes, category, and colour on-device.
           </p>
 
           <button
@@ -252,7 +370,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">Take Photo</p>
               <p className="mt-0.5 text-xs text-muted">
-                Capture clothing directly with guided framing
+                Capture clothes &amp; auto-detect pieces
               </p>
             </div>
           </button>
@@ -268,7 +386,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">Upload from Gallery</p>
               <p className="mt-0.5 text-xs text-muted">
-                AI extracts clothing &amp; removes background
+                Detects tops, bottoms, shoes &amp; removes background
               </p>
             </div>
           </button>
@@ -279,7 +397,8 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
               setLastInputMode('manual');
               setFinalImageDataUrl('');
               setOriginalImageDataUrl('');
-              setExtractionResult(null);
+              setDetectionResult(null);
+              setDetectedBadge('');
               setStep('details');
             }}
             className="glass-surface flex items-center gap-3.5 rounded-[24px] p-4 text-left transition-all hover:bg-white/90 active:scale-[0.99]"
@@ -290,10 +409,45 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">Add Manually</p>
               <p className="mt-0.5 text-xs text-muted">
-                Save item details without an image
+                Add details or attach a photo without editing
               </p>
             </div>
           </button>
+
+          {/* One-tap scan from the user's 3 onboarding photos */}
+          {onboardingPhotos && (
+            <div className="glass-surface mt-1 rounded-[24px] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-ink" strokeWidth={1.8} />
+                  <p className="text-xs font-semibold text-ink">
+                    Detect from Your Photos
+                  </p>
+                </div>
+                <span className="text-[10.5px] text-muted">Tap a photo</span>
+              </div>
+              <div className="mt-2.5 grid grid-cols-3 gap-2">
+                {onboardingPhotos.map((photoRef, idx) => (
+                  <button
+                    key={`${photoRef}-${idx}`}
+                    type="button"
+                    onClick={() => scanSavedPhotoRef(photoRef)}
+                    aria-label={`Detect clothes in onboarding photo 0${idx + 1}`}
+                    className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/90 bg-stone transition-transform hover:-translate-y-0.5 active:scale-95"
+                  >
+                    <SmartImage
+                      src={photoRef}
+                      alt={`Onboarding photo 0${idx + 1}`}
+                      className="h-full w-full object-cover object-[center_20%]"
+                    />
+                    <span className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-black/65 py-0.5 text-center text-[9.5px] font-semibold text-white backdrop-blur-sm">
+                      Scan 0{idx + 1}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -302,18 +456,18 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
         <CameraCaptureView
           onBack={() => setStep('choose')}
           onFallbackGallery={() => galleryInputRef.current?.click()}
-          onConfirmCapture={(blob, previewUrl) => runExtraction(blob, previewUrl)}
+          onConfirmCapture={(blob, previewUrl) => runDetection(blob, previewUrl)}
         />
       )}
 
-      {/* STEP 2B: Real AI Extraction Loading State */}
+      {/* STEP 2B: Real On-Device AI Detection Loading State */}
       {step === 'processing' && (
         <div className="grid gap-4 py-2 text-center">
           <div className="relative mx-auto aspect-[4/5] w-full max-w-[260px] overflow-hidden rounded-[26px] border border-white/80 bg-stone">
             {sourcePreviewUrl && (
               <img
                 src={sourcePreviewUrl}
-                alt="Processing garment"
+                alt="Analyzing clothing"
                 className="h-full w-full object-cover opacity-80"
               />
             )}
@@ -336,8 +490,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
               />
             </div>
             <p className="mt-2.5 text-[11px] text-muted">
-              Running on-device garment segmentation &amp; background removal. First run downloads
-              the neural weights once.
+              Running on-device pose, segmentation &amp; garment classification models.
             </p>
           </div>
         </div>
@@ -350,21 +503,21 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             <AlertCircle className="h-5 w-5" strokeWidth={1.7} />
           </span>
           <div>
-            <p className="text-sm font-semibold text-ink">Extraction Could Not Complete</p>
+            <p className="text-sm font-semibold text-ink">Detection Could Not Complete</p>
             <p className="mt-1 text-xs leading-relaxed text-muted">{extractionError}</p>
           </div>
 
           <div className="mt-2 grid w-full gap-2">
-            {sourceBlob && (
+            {sourceInput && (
               <button
                 type="button"
-                onClick={() => runExtraction(sourceBlob, sourcePreviewUrl)}
+                onClick={() => runDetection(sourceInput, sourcePreviewUrl)}
                 className="glass-dark min-h-11 rounded-full px-4 text-xs font-semibold text-white"
               >
-                Retry AI Extraction
+                Retry Clothing Detection
               </button>
             )}
-            {sourceBlob && (
+            {sourceInput && (
               <button
                 type="button"
                 onClick={handleUseOriginalFallback}
@@ -384,27 +537,205 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
         </div>
       )}
 
-      {/* STEP 3: Minimal Image Editing & Preview */}
-      {step === 'edit' && extractionResult && (
-        <GarmentEditorView
-          extractedDataUrl={extractionResult.processedDataUrl}
-          originalDataUrl={extractionResult.originalDataUrl}
-          personDetected={extractionResult.personDetected}
-          partialOcclusionLikely={extractionResult.partialOcclusionLikely}
-          notice={extractionResult.notice}
-          onReplacePhoto={() => {
-            if (lastInputMode === 'camera') setStep('camera');
-            else setStep('choose');
-          }}
-          onConfirm={(finalDataUrl, bgMode) => {
-            setFinalImageDataUrl(finalDataUrl);
-            setFinalBgMode(bgMode);
-            setStep('details');
-          }}
-        />
+      {/* STEP 3A: Multi-Piece Detected Outfit Review */}
+      {step === 'detected-multi' && detectionResult && (
+        <div className="grid gap-3.5">
+          {/* Source summary header */}
+          <div className="flex items-center gap-3 rounded-[22px] border border-white/85 bg-white/75 p-2.5 backdrop-blur-md">
+            <img
+              src={detectionResult.originalDataUrl}
+              alt="Scanned outfit"
+              className="h-14 w-14 shrink-0 rounded-xl object-cover object-[center_20%]"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-ink">
+                Detected {multiPieces.length} clothing{' '}
+                {multiPieces.length === 1 ? 'piece' : 'pieces'}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">
+                Review names or categories below, then save straight to My Closet.
+              </p>
+            </div>
+          </div>
+
+          {/* Detected Piece Cards */}
+          <div className="grid gap-2.5">
+            {multiPieces.map((piece) => (
+              <div
+                key={piece.id}
+                className={`rounded-[22px] border p-3 transition-all ${
+                  piece.selected
+                    ? 'border-ink/15 bg-white shadow-sm'
+                    : 'border-white/70 bg-white/50 opacity-60'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  {/* Selection Checkbox */}
+                  <button
+                    type="button"
+                    aria-pressed={piece.selected}
+                    aria-label={`${piece.selected ? 'Deselect' : 'Select'} ${piece.name}`}
+                    onClick={() =>
+                      setMultiPieces((prev) =>
+                        prev.map((p) =>
+                          p.id === piece.id ? { ...p, selected: !p.selected } : p
+                        )
+                      )
+                    }
+                    className={`mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors ${
+                      piece.selected
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-ink/30 bg-white text-transparent'
+                    }`}
+                  >
+                    <Check className="h-3 w-3" strokeWidth={2.8} />
+                  </button>
+
+                  {/* Isolated Cutout Thumbnail */}
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-stone p-1">
+                    <img
+                      src={piece.processedDataUrl}
+                      alt={piece.name}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+
+                  {/* Editable Name + Color + Refine button */}
+                  <div className="min-w-0 flex-1">
+                    <input
+                      type="text"
+                      value={piece.name}
+                      maxLength={65}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setMultiPieces((prev) =>
+                          prev.map((p) => (p.id === piece.id ? { ...p, name: val } : p))
+                        );
+                      }}
+                      className="w-full rounded-xl border border-ink/10 bg-[#F7F6F2] px-2.5 py-1.5 text-xs font-semibold text-ink outline-none focus:border-ink/50 focus:bg-white"
+                    />
+
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full border border-ink/15"
+                          style={{ backgroundColor: piece.dominantColor.hex }}
+                        />
+                        {piece.dominantColor.name}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingMultiId(piece.id);
+                          setStep('edit');
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:underline"
+                      >
+                        <SlidersHorizontal className="h-3 w-3" />
+                        Refine
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Category pills */}
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() =>
+                        setMultiPieces((prev) =>
+                          prev.map((p) => (p.id === piece.id ? { ...p, category: cat } : p))
+                        )
+                      }
+                      className={`rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition-colors ${
+                        piece.category === cat
+                          ? 'bg-ink text-white'
+                          : 'bg-[#F3F3F5] text-muted hover:text-ink'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Save All Selected CTA */}
+          <div className="grid gap-2 pt-1">
+            <button
+              type="button"
+              disabled={saving || selectedMultiCount === 0}
+              onClick={handleSaveMultiPieces}
+              className="glass-dark inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-45"
+            >
+              {saving
+                ? 'Saving to My Closet…'
+                : `Save ${selectedMultiCount} ${
+                    selectedMultiCount === 1 ? 'Piece' : 'Pieces'
+                  } to My Closet`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep('choose')}
+              className="min-h-9 text-xs font-semibold text-muted hover:text-ink"
+            >
+              Scan a Different Photo
+            </button>
+          </div>
+        </div>
       )}
 
-      {/* STEP 4: Save to My Closet */}
+      {/* STEP 3B: Minimal Image Editing & Preview (Single Piece or Refining a Multi-Piece Cutout) */}
+      {step === 'edit' &&
+        detectionResult &&
+        (activeMultiEditPiece || activeSinglePiece) && (
+          <GarmentEditorView
+            extractedDataUrl={
+              (activeMultiEditPiece ?? activeSinglePiece)!.processedDataUrl
+            }
+            originalDataUrl={detectionResult.originalDataUrl}
+            personDetected={detectionResult.personDetected}
+            partialOcclusionLikely={detectionResult.partialOcclusionLikely}
+            notice={
+              activeMultiEditPiece
+                ? `Refining ${activeMultiEditPiece.name} (${activeMultiEditPiece.category})`
+                : detectionResult.notice
+            }
+            onReplacePhoto={() => {
+              if (activeMultiEditPiece) {
+                setEditingMultiId(null);
+                setStep('detected-multi');
+              } else if (lastInputMode === 'camera') {
+                setStep('camera');
+              } else {
+                setStep('choose');
+              }
+            }}
+            onConfirm={(finalDataUrl, bgMode) => {
+              if (activeMultiEditPiece) {
+                setMultiPieces((prev) =>
+                  prev.map((p) =>
+                    p.id === activeMultiEditPiece.id
+                      ? { ...p, processedDataUrl: finalDataUrl, bgMode }
+                      : p
+                  )
+                );
+                setEditingMultiId(null);
+                setStep('detected-multi');
+              } else {
+                setFinalImageDataUrl(finalDataUrl);
+                setFinalBgMode(bgMode);
+                setStep('details');
+              }
+            }}
+          />
+        )}
+
+      {/* STEP 4: Save Single Item to My Closet */}
       {step === 'details' && (
         <form onSubmit={handleConfirmSave} className="grid gap-4">
           {/* Processed Thumbnail Preview or Manual Placeholder */}
@@ -412,7 +743,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             {finalImageDataUrl ? (
               <img
                 src={finalImageDataUrl}
-                alt="Final extracted garment"
+                alt="Final garment"
                 className="h-20 w-20 shrink-0 rounded-2xl bg-stone object-contain"
               />
             ) : (
@@ -422,14 +753,18 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
             )}
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-ink">
-                {extractionResult
-                  ? 'Catalog garment ready'
+                {detectionResult
+                  ? 'Detected garment ready'
                   : finalImageDataUrl
-                  ? 'Photo selected from gallery'
+                  ? quickClassifying
+                    ? 'Detecting clothing details…'
+                    : 'Photo selected from gallery'
                   : 'Manual wardrobe entry'}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">
-                {extractionResult
+                {detectedBadge
+                  ? detectedBadge
+                  : detectionResult
                   ? 'Both processed and original photos are preserved locally.'
                   : finalImageDataUrl
                   ? 'Ready to save directly without editing.'
@@ -438,7 +773,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
               <button
                 type="button"
                 onClick={() => {
-                  if (extractionResult) {
+                  if (detectionResult) {
                     setStep('edit');
                   } else {
                     directGalleryInputRef.current?.click();
@@ -446,7 +781,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({ onSaveItem }) 
                 }}
                 className="mt-1.5 text-[11px] font-semibold text-ink underline underline-offset-2"
               >
-                {extractionResult
+                {detectionResult
                   ? 'Back to Editor'
                   : finalImageDataUrl
                   ? 'Change Photo'
