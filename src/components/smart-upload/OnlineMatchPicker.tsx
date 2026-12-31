@@ -12,6 +12,7 @@ import type { DetectedCategory } from '../../services/garmentDetection';
 import {
   ProductPhotoCandidate,
   buildGoogleShoppingSearchUrl,
+  buildPinterestSearchUrl,
   findStudioMatches,
   importProductFromUrl,
   resolveCandidateImage,
@@ -48,7 +49,7 @@ export const OnlineMatchPicker: React.FC<OnlineMatchPickerProps> = ({
   onUseOriginalPhoto,
   onBack,
 }) => {
-  const [tab, setTab] = useState<MatchTab>('studio');
+  const [tab, setTab] = useState<MatchTab>('online');
   const [query, setQuery] = useState(initialQuery);
   const [studioMatches, setStudioMatches] = useState<ProductPhotoCandidate[]>(() =>
     findStudioMatches(initialQuery, category, colorHex, 8)
@@ -154,12 +155,12 @@ export const OnlineMatchPicker: React.FC<OnlineMatchPickerProps> = ({
         </div>
       )}
 
-      {/* Mode Switcher Tabs: Studio Match / Online Web / Paste Link */}
+      {/* Mode Switcher Tabs: Fashion Search / Studio Match / Paste Link */}
       <div className="grid grid-cols-3 gap-1.5 rounded-full bg-[#ECEAE4] p-1">
         {(
           [
+            { id: 'online', label: 'Find Online', Icon: Globe },
             { id: 'studio', label: 'Studio Match', Icon: Sparkles },
-            { id: 'online', label: 'Search Web', Icon: Globe },
             { id: 'link', label: 'Paste Link', Icon: Link2 },
           ] as const
         ).map(({ id, label, Icon }) => {
@@ -254,19 +255,19 @@ export const OnlineMatchPicker: React.FC<OnlineMatchPickerProps> = ({
             </div>
           ) : onlineMatches.length > 0 ? (
             <>
-              <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-medium text-muted">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="truncate text-[11px] font-medium text-muted">
                   {onlineProvider === 'google-shopping'
                     ? 'Google Shopping studio results'
-                    : 'Online image results'}
+                    : 'Live fashion studio catalogues'}
                 </span>
                 <a
-                  href={buildGoogleShoppingSearchUrl(query || initialQuery)}
+                  href={buildPinterestSearchUrl(query || initialQuery)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:underline"
+                  className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink hover:underline"
                 >
-                  Google Shopping <ExternalLink className="h-3 w-3" />
+                  Pinterest <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -284,7 +285,7 @@ export const OnlineMatchPicker: React.FC<OnlineMatchPickerProps> = ({
                         <img
                           src={item.imageUrl}
                           alt={item.title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-contain p-0.5 transition-transform duration-300 group-hover:scale-105"
                         />
                         {busy && (
                           <div className="absolute inset-0 grid place-items-center bg-white/75">
@@ -304,22 +305,32 @@ export const OnlineMatchPicker: React.FC<OnlineMatchPickerProps> = ({
           ) : (
             <div className="glass-surface grid justify-items-center gap-2.5 rounded-[24px] p-5 text-center">
               <p className="text-xs text-muted">
-                {onlineError || `No online photos returned for "${query}".`}
+                {onlineError || `No fashion studio matches found for "${query}". Try a simpler term like "cable knit sweater" or "oxford shirt".`}
               </p>
-              <a
-                href={buildGoogleShoppingSearchUrl(query || initialQuery)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass-dark inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white"
-              >
-                Browse on Google Shopping <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <a
+                  href={buildPinterestSearchUrl(query || initialQuery)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="glass-dark inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white"
+                >
+                  Search on Pinterest <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <a
+                  href={buildGoogleShoppingSearchUrl(query || initialQuery)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="glass-pill inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-ink"
+                >
+                  Google Shopping <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
               <button
                 type="button"
                 onClick={() => setTab('link')}
                 className="text-xs font-semibold text-ink underline underline-offset-2"
               >
-                Or paste any product link
+                Or paste any Pinterest / store link
               </button>
             </div>
           )}
@@ -339,15 +350,24 @@ export const OnlineMatchPicker: React.FC<OnlineMatchPickerProps> = ({
             </p>
           </div>
 
-          <a
-            href={buildGoogleShoppingSearchUrl(query || initialQuery)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="glass-pill inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold text-ink hover:bg-white"
-          >
-            Search &ldquo;{query || initialQuery}&rdquo; on Google Shopping
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={buildPinterestSearchUrl(query || initialQuery)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-pill inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink hover:bg-white"
+            >
+              Pinterest <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={buildGoogleShoppingSearchUrl(query || initialQuery)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-pill inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ink hover:bg-white"
+            >
+              Shopping <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
 
           <form onSubmit={handleImportLink} className="grid gap-2.5">
             <input

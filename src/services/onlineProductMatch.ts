@@ -594,3 +594,8 @@ export function buildGoogleShoppingSearchUrl(query: string): string {
   const q = encodeURIComponent(`${query.trim()} studio product`);
   return `https://www.google.com/search?tbm=shop&q=${q}`;
 }
+
+export function buildPinterestSearchUrl(query: string): string {
+  const q = encodeURIComponent(`${query.trim()} flat lay outfit product`);
+  return `https://www.pinterest.com/search/pins/?q=${q}`;
+}
