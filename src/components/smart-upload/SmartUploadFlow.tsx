@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Camera,
   Check,
+  Globe,
   Image as ImageIcon,
   PenLine,
   Shirt,
@@ -28,6 +29,7 @@ import {
 import { SmartImage } from '../SmartImage';
 import { CameraCaptureView } from './CameraCaptureView';
 import { GarmentEditorView, PreviewBgMode } from './GarmentEditorView';
+import { OnlineMatchPicker } from './OnlineMatchPicker';
 
 export type SmartUploadCategory = 'Tops' | 'Bottoms' | 'Outerwear' | 'Shoes' | 'Accessories';
 
@@ -66,6 +68,7 @@ type FlowStep =
   | 'camera'
   | 'processing'
   | 'error'
+  | 'match'
   | 'detected-multi'
   | 'edit'
   | 'details';
@@ -73,6 +76,16 @@ type FlowStep =
 interface EditableDetectedPiece extends DetectedClothingPiece {
   selected: boolean;
   bgMode: PreviewBgMode;
+  matchedOnline?: boolean;
+}
+
+async function persistGarmentImage(imageUrl: string): Promise<string> {
+  if (!imageUrl) return '';
+  if (imageUrl.startsWith('data:')) {
+    return saveUploadedImage(imageUrl);
+  }
+  // Bundled local studio asset URLs (`/assets/...` or `/wardrobe/...`) load directly
+  return imageUrl;
 }
 
 export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
@@ -86,7 +99,9 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
   const autoScanTriggered = useRef(false);
 
   const [step, setStep] = useState<FlowStep>('choose');
-  const [lastInputMode, setLastInputMode] = useState<'camera' | 'gallery' | 'manual'>('gallery');
+  const [lastInputMode, setLastInputMode] = useState<'camera' | 'gallery' | 'manual' | 'online'>(
+    'gallery'
+  );
 
   // Detection & extraction state
   const [sourceInput, setSourceInput] = useState<Blob | string | null>(null);
@@ -102,6 +117,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
   // Multi-piece outfit detection state
   const [multiPieces, setMultiPieces] = useState<EditableDetectedPiece[]>([]);
   const [editingMultiId, setEditingMultiId] = useState<string | null>(null);
+  const [matchingMultiId, setMatchingMultiId] = useState<string | null>(null);
 
   // Single-item confirmed image for Save step
   const [finalImageDataUrl, setFinalImageDataUrl] = useState<string>('');
@@ -123,6 +139,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
     setSourcePreviewUrl(previewUrl);
     setExtractionError('');
     setEditingMultiId(null);
+    setMatchingMultiId(null);
     setStep('processing');
 
     try {
@@ -149,7 +166,12 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
             ? `Suggested: ${piece.garmentType} · ${piece.dominantColor.name}`
             : `Auto-detected: ${piece.garmentType} · ${piece.dominantColor.name}`
         );
-        setStep('edit');
+        // When a person is wearing the garment (e.g., crossed arms), prefer clean studio/online matches first
+        if (result.personDetected) {
+          setStep('match');
+        } else {
+          setStep('edit');
+        }
       } else {
         throw new Error('No clear clothing item could be detected in this photograph.');
       }
@@ -262,11 +284,9 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const savedProcessedRef = finalImageDataUrl
-        ? await saveUploadedImage(finalImageDataUrl)
-        : '';
+      const savedProcessedRef = await persistGarmentImage(finalImageDataUrl);
       const savedOriginalRef = originalImageDataUrl
-        ? await saveUploadedImage(originalImageDataUrl)
+        ? await persistGarmentImage(originalImageDataUrl)
         : undefined;
 
       onSaveItem({
@@ -294,12 +314,12 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
     setSaving(true);
     try {
       const savedOriginalRef = originalImageDataUrl
-        ? await saveUploadedImage(originalImageDataUrl)
+        ? await persistGarmentImage(originalImageDataUrl)
         : undefined;
 
       const created: SmartUploadedGarment[] = [];
       for (const piece of chosen) {
-        const savedProcessedRef = await saveUploadedImage(piece.processedDataUrl);
+        const savedProcessedRef = await persistGarmentImage(piece.processedDataUrl);
         created.push({
           id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           name: piece.name.trim(),
@@ -308,7 +328,9 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
           originalImage: savedOriginalRef,
           color: piece.dominantColor.name,
           colorHex: piece.dominantColor.hex,
-          notes: `Auto-detected ${piece.garmentType.toLowerCase()} from outfit photo.`,
+          notes: piece.matchedOnline
+            ? `Matched clean studio photo for ${piece.garmentType.toLowerCase()}.`
+            : `Auto-detected ${piece.garmentType.toLowerCase()} from outfit photo.`,
           favorite: false,
           source: 'user',
           extractedBg: piece.bgMode,
@@ -328,6 +350,9 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
   const activeSinglePiece = detectionResult?.pieces[0];
   const activeMultiEditPiece = editingMultiId
     ? multiPieces.find((p) => p.id === editingMultiId)
+    : undefined;
+  const activeMultiMatchPiece = matchingMultiId
+    ? multiPieces.find((p) => p.id === matchingMultiId)
     : undefined;
   const selectedMultiCount = multiPieces.filter((p) => p.selected && p.name.trim()).length;
 
@@ -352,9 +377,49 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
       {step === 'choose' && (
         <div className="grid gap-2.5">
           <p className="text-xs leading-relaxed text-muted">
-            Upload a single piece or a full outfit photo — VESTRA automatically detects the
-            clothes, category, and colour on-device.
+            Upload a photo to detect your clothes and match clean studio product photos online,
+            or import directly from any store link.
           </p>
+
+          <button
+            type="button"
+            onClick={() => galleryInputRef.current?.click()}
+            className="glass-surface flex items-center gap-3.5 rounded-[24px] p-4 text-left transition-all hover:bg-white/90 active:scale-[0.99]"
+          >
+            <span className="glass-dark grid h-11 w-11 shrink-0 place-items-center rounded-full text-white">
+              <ImageIcon className="h-5 w-5" strokeWidth={1.6} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Upload from Gallery</p>
+              <p className="mt-0.5 text-xs text-muted">
+                Detects clothes &amp; finds clean studio product photos
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setLastInputMode('online');
+              setDetectionResult(null);
+              setOriginalImageDataUrl('');
+              setMatchingMultiId(null);
+              setName('');
+              setCategory('Tops');
+              setStep('match');
+            }}
+            className="glass-surface flex items-center gap-3.5 rounded-[24px] p-4 text-left transition-all hover:bg-white/90 active:scale-[0.99]"
+          >
+            <span className="glass-pill grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink">
+              <Globe className="h-5 w-5" strokeWidth={1.6} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Find Online / Paste Link</p>
+              <p className="mt-0.5 text-xs text-muted">
+                Search studio clothes or paste any brand store link
+              </p>
+            </div>
+          </button>
 
           <button
             type="button"
@@ -364,29 +429,13 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
             }}
             className="glass-surface flex items-center gap-3.5 rounded-[24px] p-4 text-left transition-all hover:bg-white/90 active:scale-[0.99]"
           >
-            <span className="glass-dark grid h-11 w-11 shrink-0 place-items-center rounded-full text-white">
+            <span className="glass-pill grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink">
               <Camera className="h-5 w-5" strokeWidth={1.6} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">Take Photo</p>
               <p className="mt-0.5 text-xs text-muted">
-                Capture clothes &amp; auto-detect pieces
-              </p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => galleryInputRef.current?.click()}
-            className="glass-surface flex items-center gap-3.5 rounded-[24px] p-4 text-left transition-all hover:bg-white/90 active:scale-[0.99]"
-          >
-            <span className="glass-pill grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink">
-              <ImageIcon className="h-5 w-5" strokeWidth={1.6} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-ink">Upload from Gallery</p>
-              <p className="mt-0.5 text-xs text-muted">
-                Detects tops, bottoms, shoes &amp; removes background
+                Capture clothes directly with guided framing
               </p>
             </div>
           </button>
@@ -490,7 +539,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
               />
             </div>
             <p className="mt-2.5 text-[11px] text-muted">
-              Running on-device pose, segmentation &amp; garment classification models.
+              Detecting garments, category &amp; colour to find clean studio product matches.
             </p>
           </div>
         </div>
@@ -508,15 +557,13 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
           </div>
 
           <div className="mt-2 grid w-full gap-2">
-            {sourceInput && (
-              <button
-                type="button"
-                onClick={() => runDetection(sourceInput, sourcePreviewUrl)}
-                className="glass-dark min-h-11 rounded-full px-4 text-xs font-semibold text-white"
-              >
-                Retry Clothing Detection
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setStep('match')}
+              className="glass-dark min-h-11 rounded-full px-4 text-xs font-semibold text-white"
+            >
+              Find Clean Photo Online Instead
+            </button>
             {sourceInput && (
               <button
                 type="button"
@@ -537,7 +584,84 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
         </div>
       )}
 
-      {/* STEP 3A: Multi-Piece Detected Outfit Review */}
+      {/* STEP 3A: Clean Studio & Online Product Match Picker */}
+      {step === 'match' && (
+        <OnlineMatchPicker
+          initialQuery={
+            activeMultiMatchPiece
+              ? activeMultiMatchPiece.name
+              : name || activeSinglePiece?.name || 'Knit Sweater'
+          }
+          category={
+            activeMultiMatchPiece
+              ? activeMultiMatchPiece.category
+              : category
+          }
+          colorHex={
+            activeMultiMatchPiece
+              ? activeMultiMatchPiece.dominantColor.hex
+              : selectedColor.hex
+          }
+          sourcePhotoUrl={detectionResult?.originalDataUrl}
+          occlusionNotice={Boolean(detectionResult?.partialOcclusionLikely)}
+          onSelectPhoto={(chosenUrl, suggestedTitle) => {
+            if (activeMultiMatchPiece) {
+              setMultiPieces((prev) =>
+                prev.map((p) =>
+                  p.id === activeMultiMatchPiece.id
+                    ? {
+                        ...p,
+                        processedDataUrl: chosenUrl,
+                        matchedOnline: true,
+                        name: suggestedTitle || p.name,
+                      }
+                    : p
+                )
+              );
+              setMatchingMultiId(null);
+              setStep('detected-multi');
+            } else {
+              setFinalImageDataUrl(chosenUrl);
+              setFinalBgMode('beige');
+              if (suggestedTitle && !name.trim()) {
+                setName(suggestedTitle);
+              }
+              setDetectedBadge('Clean studio product match selected');
+              setStep('details');
+            }
+          }}
+          onSwitchToCutout={
+            activeMultiMatchPiece
+              ? () => {
+                  const id = activeMultiMatchPiece.id;
+                  setMatchingMultiId(null);
+                  setEditingMultiId(id);
+                  setStep('edit');
+                }
+              : activeSinglePiece
+              ? () => setStep('edit')
+              : undefined
+          }
+          onUseOriginalPhoto={
+            detectionResult?.originalDataUrl && !activeMultiMatchPiece
+              ? () => {
+                  setFinalImageDataUrl(detectionResult.originalDataUrl);
+                  setStep('details');
+                }
+              : undefined
+          }
+          onBack={() => {
+            if (activeMultiMatchPiece) {
+              setMatchingMultiId(null);
+              setStep('detected-multi');
+            } else {
+              setStep('choose');
+            }
+          }}
+        />
+      )}
+
+      {/* STEP 3B: Multi-Piece Detected Outfit Review */}
       {step === 'detected-multi' && detectionResult && (
         <div className="grid gap-3.5">
           {/* Source summary header */}
@@ -553,7 +677,8 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
                 {multiPieces.length === 1 ? 'piece' : 'pieces'}
               </p>
               <p className="mt-0.5 text-[11px] leading-snug text-muted">
-                Review names or categories below, then save straight to My Closet.
+                Tap <strong className="text-ink">Find Clean Photo</strong> on any piece to swap
+                cutouts for a crisp studio product image.
               </p>
             </div>
           </div>
@@ -591,7 +716,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
                     <Check className="h-3 w-3" strokeWidth={2.8} />
                   </button>
 
-                  {/* Isolated Cutout Thumbnail */}
+                  {/* Cutout or Matched Studio Thumbnail */}
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-stone p-1">
                     <img
                       src={piece.processedDataUrl}
@@ -600,7 +725,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
                     />
                   </div>
 
-                  {/* Editable Name + Color + Refine button */}
+                  {/* Editable Name + Actions */}
                   <div className="min-w-0 flex-1">
                     <input
                       type="text"
@@ -615,14 +740,18 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
                       className="w-full rounded-xl border border-ink/10 bg-[#F7F6F2] px-2.5 py-1.5 text-xs font-semibold text-ink outline-none focus:border-ink/50 focus:bg-white"
                     />
 
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full border border-ink/15"
-                          style={{ backgroundColor: piece.dominantColor.hex }}
-                        />
-                        {piece.dominantColor.name}
-                      </span>
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMatchingMultiId(piece.id);
+                          setStep('match');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#171717] px-2.5 py-1 text-[10.5px] font-semibold text-white hover:bg-black"
+                      >
+                        <Globe className="h-3 w-3" />
+                        {piece.matchedOnline ? 'Change Photo' : 'Find Clean Photo'}
+                      </button>
 
                       <button
                         type="button"
@@ -630,7 +759,7 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
                           setEditingMultiId(piece.id);
                           setStep('edit');
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-ink"
                       >
                         <SlidersHorizontal className="h-3 w-3" />
                         Refine
@@ -689,50 +818,71 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
         </div>
       )}
 
-      {/* STEP 3B: Minimal Image Editing & Preview (Single Piece or Refining a Multi-Piece Cutout) */}
+      {/* STEP 3C: Minimal Image Editing & Preview (Single Piece or Refining a Multi-Piece Cutout) */}
       {step === 'edit' &&
         detectionResult &&
         (activeMultiEditPiece || activeSinglePiece) && (
-          <GarmentEditorView
-            extractedDataUrl={
-              (activeMultiEditPiece ?? activeSinglePiece)!.processedDataUrl
-            }
-            originalDataUrl={detectionResult.originalDataUrl}
-            personDetected={detectionResult.personDetected}
-            partialOcclusionLikely={detectionResult.partialOcclusionLikely}
-            notice={
-              activeMultiEditPiece
-                ? `Refining ${activeMultiEditPiece.name} (${activeMultiEditPiece.category})`
-                : detectionResult.notice
-            }
-            onReplacePhoto={() => {
-              if (activeMultiEditPiece) {
-                setEditingMultiId(null);
-                setStep('detected-multi');
-              } else if (lastInputMode === 'camera') {
-                setStep('camera');
-              } else {
-                setStep('choose');
+          <div className="grid gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (activeMultiEditPiece) {
+                  const id = activeMultiEditPiece.id;
+                  setEditingMultiId(null);
+                  setMatchingMultiId(id);
+                }
+                setStep('match');
+              }}
+              className="glass-surface flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-xs font-semibold text-ink hover:bg-white"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Globe className="h-4 w-4 shrink-0" />
+                Prefer a clean studio / online photo instead?
+              </span>
+              <span className="shrink-0 underline underline-offset-2">Find match</span>
+            </button>
+
+            <GarmentEditorView
+              extractedDataUrl={
+                (activeMultiEditPiece ?? activeSinglePiece)!.processedDataUrl
               }
-            }}
-            onConfirm={(finalDataUrl, bgMode) => {
-              if (activeMultiEditPiece) {
-                setMultiPieces((prev) =>
-                  prev.map((p) =>
-                    p.id === activeMultiEditPiece.id
-                      ? { ...p, processedDataUrl: finalDataUrl, bgMode }
-                      : p
-                  )
-                );
-                setEditingMultiId(null);
-                setStep('detected-multi');
-              } else {
-                setFinalImageDataUrl(finalDataUrl);
-                setFinalBgMode(bgMode);
-                setStep('details');
+              originalDataUrl={detectionResult.originalDataUrl}
+              personDetected={detectionResult.personDetected}
+              partialOcclusionLikely={detectionResult.partialOcclusionLikely}
+              notice={
+                activeMultiEditPiece
+                  ? `Refining ${activeMultiEditPiece.name} (${activeMultiEditPiece.category})`
+                  : detectionResult.notice
               }
-            }}
-          />
+              onReplacePhoto={() => {
+                if (activeMultiEditPiece) {
+                  setEditingMultiId(null);
+                  setStep('detected-multi');
+                } else if (lastInputMode === 'camera') {
+                  setStep('camera');
+                } else {
+                  setStep('choose');
+                }
+              }}
+              onConfirm={(finalDataUrl, bgMode) => {
+                if (activeMultiEditPiece) {
+                  setMultiPieces((prev) =>
+                    prev.map((p) =>
+                      p.id === activeMultiEditPiece.id
+                        ? { ...p, processedDataUrl: finalDataUrl, bgMode, matchedOnline: false }
+                        : p
+                    )
+                  );
+                  setEditingMultiId(null);
+                  setStep('detected-multi');
+                } else {
+                  setFinalImageDataUrl(finalDataUrl);
+                  setFinalBgMode(bgMode);
+                  setStep('details');
+                }
+              }}
+            />
+          </div>
         )}
 
       {/* STEP 4: Save Single Item to My Closet */}
@@ -753,40 +903,45 @@ export const SmartUploadFlow: React.FC<SmartUploadFlowProps> = ({
             )}
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-ink">
-                {detectionResult
-                  ? 'Detected garment ready'
-                  : finalImageDataUrl
+                {finalImageDataUrl
                   ? quickClassifying
                     ? 'Detecting clothing details…'
-                    : 'Photo selected from gallery'
+                    : 'Garment photo ready'
                   : 'Manual wardrobe entry'}
               </p>
               <p className="mt-0.5 text-[11px] text-muted">
                 {detectedBadge
                   ? detectedBadge
-                  : detectionResult
-                  ? 'Both processed and original photos are preserved locally.'
                   : finalImageDataUrl
-                  ? 'Ready to save directly without editing.'
+                  ? 'Ready to save straight to My Closet.'
                   : 'You can add a photograph anytime from My Closet.'}
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (detectionResult) {
-                    setStep('edit');
-                  } else {
-                    directGalleryInputRef.current?.click();
-                  }
-                }}
-                className="mt-1.5 text-[11px] font-semibold text-ink underline underline-offset-2"
-              >
-                {detectionResult
-                  ? 'Back to Editor'
-                  : finalImageDataUrl
-                  ? 'Change Photo'
-                  : 'Add Photo Instead'}
-              </button>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep('match')}
+                  className="text-[11px] font-semibold text-ink underline underline-offset-2"
+                >
+                  Find Clean Online Photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (detectionResult) {
+                      setStep('edit');
+                    } else {
+                      directGalleryInputRef.current?.click();
+                    }
+                  }}
+                  className="text-[11px] font-semibold text-muted underline underline-offset-2 hover:text-ink"
+                >
+                  {detectionResult
+                    ? 'Edit Cutout'
+                    : finalImageDataUrl
+                    ? 'Change Photo'
+                    : 'Add Photo Instead'}
+                </button>
+              </div>
             </div>
           </div>
 
